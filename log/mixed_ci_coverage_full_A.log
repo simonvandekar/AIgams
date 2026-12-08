@@ -1,0 +1,808 @@
+ℹ Loading RESI
+Registered S3 method overwritten by 'clubSandwich':
+  method    from    
+  bread.mlm sandwich
+Registered S3 method overwritten by 'lme4':
+  method           from
+  na.action.merMod car 
+Finished cell 1/12: n_schools = 15, n_per_site = 25 (999 successful fits)
+Finished cell 2/12: n_schools = 30, n_per_site = 25 (1000 successful fits)
+Finished cell 3/12: n_schools = 60, n_per_site = 25 (1000 successful fits)
+Finished cell 4/12: n_schools = 100, n_per_site = 25 (1000 successful fits)
+Finished cell 5/12: n_schools = 15, n_per_site = 100 (1000 successful fits)
+Finished cell 6/12: n_schools = 30, n_per_site = 100 (1000 successful fits)
+Finished cell 7/12: n_schools = 60, n_per_site = 100 (1000 successful fits)
+Finished cell 8/12: n_schools = 100, n_per_site = 100 (1000 successful fits)
+Finished cell 9/12: n_schools = 15, n_per_site = 200 (1000 successful fits)
+Finished cell 10/12: n_schools = 30, n_per_site = 200 (1000 successful fits)
+Finished cell 11/12: n_schools = 60, n_per_site = 200 (1000 successful fits)
+Finished cell 12/12: n_schools = 100, n_per_site = 200 (1000 successful fits)
+Cell 2: lme failed in 3 replicates: lme: nlminb problem, convergence error code = 1
+  message = false convergence (8)
+Cell 3: lme failed in 31 replicates: lme: nlminb problem, convergence error code = 1
+  message = false convergence (8)
+Cell 4: lme failed in 65 replicates: lme: nlminb problem, convergence error code = 1
+  message = false convergence (8)
+Cell 5: lme failed in 34 replicates: lme: nlminb problem, convergence error code = 1
+  message = false convergence (8)
+Cell 6: lme failed in 78 replicates: lme: nlminb problem, convergence error code = 1
+  message = false convergence (8)
+Cell 7: lme failed in 87 replicates: lme: nlminb problem, convergence error code = 1
+  message = false convergence (8)
+Cell 8: lme failed in 101 replicates: lme: nlminb problem, convergence error code = 1
+  message = false convergence (8)
+Cell 9: lme failed in 74 replicates: lme: nlminb problem, convergence error code = 1
+  message = false convergence (8)
+Cell 10: lme failed in 80 replicates: lme: nlminb problem, convergence error code = 1
+  message = false convergence (8)
+Cell 11: lme failed in 103 replicates: lme: nlminb problem, convergence error code = 1
+  message = false convergence (8)
+Cell 12: lme failed in 189 replicates: lme: nlminb problem, convergence error code = 1
+  message = false convergence (8)
+
+=== [ lmer ] Coverage of S_m (fixed-m target), nominal 0.95 ===
+, , interaction(n_schools, n_per_site) = 15.25
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.909    0.929    0.957      0.902        0.924        0.954
+  black1       0.903    0.929    0.929      0.912        0.927        0.935
+  femaleMale   0.918    0.940    0.939      0.936        0.952        0.947
+  hispanic1    0.904    0.927    0.944      0.905        0.923        0.949
+  lowinc_10    0.876    0.909    0.934      0.875        0.906        0.934
+  size_100     0.907    0.933    0.957      0.903        0.931        0.953
+  year         0.850    0.887    0.939      0.858        0.887        0.942
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.902    0.924    0.954
+  black1       0.912    0.927    0.935
+  femaleMale   0.936    0.952    0.947
+  hispanic1    0.905    0.923    0.949
+  lowinc_10    0.875    0.906    0.934
+  size_100     0.903    0.931    0.953
+  year         0.858    0.887    0.942
+
+, , interaction(n_schools, n_per_site) = 30.25
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.923    0.938    0.958      0.924        0.939        0.948
+  black1       0.939    0.949    0.944      0.934        0.947        0.943
+  femaleMale   0.934    0.943    0.954      0.940        0.947        0.955
+  hispanic1    0.929    0.944    0.952      0.928        0.940        0.957
+  lowinc_10    0.904    0.919    0.929      0.908        0.921        0.928
+  size_100     0.910    0.931    0.953      0.914        0.928        0.947
+  year         0.887    0.900    0.948      0.889        0.899        0.952
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.924    0.939    0.948
+  black1       0.934    0.947    0.943
+  femaleMale   0.940    0.947    0.955
+  hispanic1    0.928    0.940    0.957
+  lowinc_10    0.908    0.921    0.928
+  size_100     0.914    0.928    0.947
+  year         0.889    0.899    0.952
+
+, , interaction(n_schools, n_per_site) = 60.25
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.931    0.938    0.953      0.931        0.937        0.949
+  black1       0.934    0.944    0.954      0.934        0.940        0.962
+  femaleMale   0.947    0.953    0.947      0.953        0.957        0.948
+  hispanic1    0.931    0.935    0.955      0.931        0.937        0.953
+  lowinc_10    0.943    0.947    0.950      0.940        0.945        0.950
+  size_100     0.937    0.940    0.968      0.931        0.942        0.957
+  year         0.904    0.909    0.941      0.901        0.907        0.942
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.931    0.937    0.949
+  black1       0.934    0.940    0.962
+  femaleMale   0.953    0.957    0.948
+  hispanic1    0.931    0.937    0.953
+  lowinc_10    0.940    0.945    0.950
+  size_100     0.931    0.942    0.957
+  year         0.901    0.907    0.942
+
+, , interaction(n_schools, n_per_site) = 100.25
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.942    0.943    0.955      0.945        0.946        0.953
+  black1       0.939    0.942    0.947      0.938        0.939        0.949
+  femaleMale   0.947    0.953    0.952      0.953        0.959        0.953
+  hispanic1    0.941    0.943    0.952      0.940        0.944        0.950
+  lowinc_10    0.939    0.941    0.947      0.935        0.940        0.946
+  size_100     0.935    0.936    0.947      0.936        0.937        0.943
+  year         0.925    0.928    0.946      0.923        0.928        0.945
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.945    0.946    0.953
+  black1       0.938    0.939    0.949
+  femaleMale   0.953    0.959    0.953
+  hispanic1    0.940    0.944    0.950
+  lowinc_10    0.935    0.940    0.946
+  size_100     0.936    0.937    0.943
+  year         0.923    0.928    0.945
+
+, , interaction(n_schools, n_per_site) = 15.100
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.906    0.941    0.965      0.903        0.925        0.963
+  black1       0.885    0.915    0.897      0.888        0.913        0.915
+  femaleMale   0.911    0.935    0.945      0.922        0.943        0.948
+  hispanic1    0.885    0.916    0.930      0.889        0.916        0.943
+  lowinc_10    0.869    0.903    0.933      0.873        0.898        0.933
+  size_100     0.914    0.937    0.970      0.901        0.926        0.969
+  year         0.842    0.876    0.931      0.843        0.870        0.928
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.903    0.925    0.963
+  black1       0.888    0.913    0.915
+  femaleMale   0.922    0.943    0.948
+  hispanic1    0.889    0.916    0.943
+  lowinc_10    0.873    0.898    0.933
+  size_100     0.901    0.926    0.969
+  year         0.843    0.870    0.928
+
+, , interaction(n_schools, n_per_site) = 30.100
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.933    0.944    0.967      0.927        0.939        0.958
+  black1       0.892    0.897    0.930      0.883        0.894        0.942
+  femaleMale   0.932    0.948    0.935      0.948        0.952        0.938
+  hispanic1    0.921    0.931    0.938      0.919        0.930        0.943
+  lowinc_10    0.922    0.934    0.946      0.917        0.934        0.949
+  size_100     0.920    0.927    0.947      0.911        0.924        0.938
+  year         0.892    0.905    0.941      0.889        0.903        0.938
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.927    0.939    0.958
+  black1       0.883    0.894    0.942
+  femaleMale   0.948    0.952    0.938
+  hispanic1    0.919    0.930    0.943
+  lowinc_10    0.917    0.934    0.949
+  size_100     0.911    0.924    0.938
+  year         0.889    0.903    0.938
+
+, , interaction(n_schools, n_per_site) = 60.100
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.942    0.950    0.957      0.943        0.953        0.954
+  black1       0.924    0.933    0.940      0.919        0.923        0.941
+  femaleMale   0.935    0.943    0.949      0.941        0.950        0.947
+  hispanic1    0.918    0.929    0.932      0.919        0.927        0.938
+  lowinc_10    0.919    0.927    0.931      0.914        0.918        0.932
+  size_100     0.943    0.947    0.964      0.943        0.947        0.958
+  year         0.917    0.922    0.949      0.921        0.924        0.948
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.943    0.953    0.954
+  black1       0.919    0.923    0.941
+  femaleMale   0.941    0.950    0.947
+  hispanic1    0.919    0.927    0.938
+  lowinc_10    0.914    0.918    0.932
+  size_100     0.943    0.947    0.958
+  year         0.921    0.924    0.948
+
+, , interaction(n_schools, n_per_site) = 100.100
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.937    0.942    0.956      0.939        0.943        0.954
+  black1       0.935    0.938    0.945      0.930        0.933        0.950
+  femaleMale   0.944    0.947    0.949      0.950        0.954        0.947
+  hispanic1    0.935    0.940    0.946      0.936        0.937        0.946
+  lowinc_10    0.938    0.941    0.942      0.934        0.939        0.941
+  size_100     0.936    0.941    0.961      0.938        0.942        0.955
+  year         0.924    0.927    0.939      0.927        0.931        0.940
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.939    0.943    0.954
+  black1       0.930    0.933    0.950
+  femaleMale   0.950    0.954    0.947
+  hispanic1    0.936    0.937    0.946
+  lowinc_10    0.934    0.939    0.941
+  size_100     0.938    0.942    0.955
+  year         0.927    0.931    0.940
+
+, , interaction(n_schools, n_per_site) = 15.200
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.907    0.943    0.967      0.898        0.925        0.959
+  black1       0.883    0.907    0.900      0.881        0.916        0.917
+  femaleMale   0.922    0.945    0.947      0.939        0.955        0.949
+  hispanic1    0.890    0.920    0.915      0.898        0.923        0.931
+  lowinc_10    0.870    0.910    0.935      0.872        0.904        0.940
+  size_100     0.899    0.936    0.970      0.892        0.931        0.960
+  year         0.822    0.857    0.941      0.823        0.857        0.943
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.898    0.925    0.959
+  black1       0.881    0.916    0.917
+  femaleMale   0.939    0.955    0.949
+  hispanic1    0.898    0.923    0.931
+  lowinc_10    0.872    0.904    0.940
+  size_100     0.892    0.931    0.960
+  year         0.823    0.857    0.943
+
+, , interaction(n_schools, n_per_site) = 30.200
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.917    0.930    0.949      0.915        0.926        0.946
+  black1       0.887    0.899    0.915      0.890        0.896        0.930
+  femaleMale   0.934    0.942    0.951      0.942        0.949        0.954
+  hispanic1    0.904    0.918    0.934      0.904        0.919        0.943
+  lowinc_10    0.918    0.932    0.934      0.912        0.926        0.941
+  size_100     0.900    0.918    0.957      0.903        0.915        0.953
+  year         0.880    0.900    0.953      0.882        0.902        0.953
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.915    0.926    0.946
+  black1       0.890    0.896    0.930
+  femaleMale   0.942    0.949    0.954
+  hispanic1    0.904    0.919    0.943
+  lowinc_10    0.912    0.926    0.941
+  size_100     0.903    0.915    0.953
+  year         0.882    0.902    0.953
+
+, , interaction(n_schools, n_per_site) = 60.200
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.930    0.935    0.945      0.930        0.935        0.944
+  black1       0.918    0.924    0.926      0.915        0.920        0.925
+  femaleMale   0.944    0.949    0.956      0.948        0.953        0.955
+  hispanic1    0.944    0.948    0.942      0.939        0.946        0.945
+  lowinc_10    0.929    0.935    0.940      0.926        0.931        0.938
+  size_100     0.919    0.924    0.946      0.919        0.925        0.940
+  year         0.911    0.917    0.941      0.913        0.915        0.942
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.930    0.935    0.944
+  black1       0.915    0.920    0.925
+  femaleMale   0.948    0.953    0.955
+  hispanic1    0.939    0.946    0.945
+  lowinc_10    0.926    0.931    0.938
+  size_100     0.919    0.925    0.940
+  year         0.913    0.915    0.942
+
+, , interaction(n_schools, n_per_site) = 100.200
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.947    0.951    0.957      0.943        0.947        0.948
+  black1       0.921    0.923    0.944      0.917        0.919        0.949
+  femaleMale   0.946    0.949    0.949      0.952        0.953        0.948
+  hispanic1    0.932    0.936    0.940      0.930        0.933        0.941
+  lowinc_10    0.940    0.943    0.953      0.938        0.939        0.952
+  size_100     0.944    0.949    0.965      0.945        0.948        0.962
+  year         0.921    0.927    0.940      0.918        0.922        0.940
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.943    0.947    0.948
+  black1       0.917    0.919    0.949
+  femaleMale   0.952    0.953    0.948
+  hispanic1    0.930    0.933    0.941
+  lowinc_10    0.938    0.939    0.952
+  size_100     0.945    0.948    0.962
+  year         0.918    0.922    0.940
+
+
+=== [ lmer ] Mean estimated SE / MC SD of RESI ===
+             interaction(covariance, n_schools, n_per_site)
+term          CR2.15.25 CR2-t.15.25 model.15.25 CR2.30.25 CR2-t.30.25
+  (Intercept)     0.776       0.776       0.969     0.868       0.868
+  black1          0.795       0.795       0.990     0.902       0.902
+  femaleMale      0.923       0.923       1.002     0.946       0.946
+  hispanic1       0.794       0.794       1.003     0.873       0.873
+  lowinc_10       0.726       0.726       0.917     0.825       0.825
+  size_100        0.728       0.728       0.923     0.835       0.835
+  year            0.725       0.725       0.959     0.826       0.826
+             interaction(covariance, n_schools, n_per_site)
+term          model.30.25 CR2.60.25 CR2-t.60.25 model.60.25 CR2.100.25
+  (Intercept)       0.968     0.938       0.938       0.992      0.971
+  black1            0.992     0.938       0.938       1.021      0.939
+  femaleMale        0.997     1.002       1.002       1.019      0.976
+  hispanic1         0.989     0.946       0.946       1.034      0.965
+  lowinc_10         0.909     0.909       0.909       0.967      0.932
+  size_100          0.949     0.938       0.938       1.017      0.925
+  year              1.016     0.876       0.876       0.958      0.912
+             interaction(covariance, n_schools, n_per_site)
+term          CR2-t.100.25 model.100.25 CR2.15.100 CR2-t.15.100 model.15.100
+  (Intercept)        0.971        1.019      0.755        0.755        0.946
+  black1             0.939        0.991      0.737        0.737        0.962
+  femaleMale         0.976        0.992      0.892        0.892        0.985
+  hispanic1          0.965        1.007      0.751        0.751        0.990
+  lowinc_10          0.932        0.986      0.680        0.680        0.880
+  size_100           0.925        0.973      0.746        0.746        0.941
+  year               0.912        0.994      0.714        0.714        0.955
+             interaction(covariance, n_schools, n_per_site)
+term          CR2.30.100 CR2-t.30.100 model.30.100 CR2.60.100 CR2-t.60.100
+  (Intercept)      0.860        0.860        0.984      0.962        0.962
+  black1           0.845        0.845        0.996      0.873        0.873
+  femaleMale       0.920        0.920        0.953      0.978        0.978
+  hispanic1        0.865        0.865        0.989      0.901        0.901
+  lowinc_10        0.886        0.886        0.959      0.866        0.866
+  size_100         0.833        0.833        0.932      0.955        0.955
+  year             0.815        0.815        0.958      0.910        0.910
+             interaction(covariance, n_schools, n_per_site)
+term          model.60.100 CR2.100.100 CR2-t.100.100 model.100.100 CR2.15.200
+  (Intercept)        1.006       0.946         0.946         0.999      0.744
+  black1             0.980       0.938         0.938         1.004      0.772
+  femaleMale         1.008       0.996         0.996         1.012      0.912
+  hispanic1          0.977       0.966         0.966         1.000      0.751
+  lowinc_10          0.930       0.944         0.944         0.980      0.716
+  size_100           1.027       0.944         0.944         0.992      0.739
+  year               0.985       0.935         0.935         0.957      0.645
+             interaction(covariance, n_schools, n_per_site)
+term          CR2-t.15.200 model.15.200 CR2.30.200 CR2-t.30.200 model.30.200
+  (Intercept)        0.744        0.943      0.838        0.838        0.938
+  black1             0.772        0.958      0.843        0.843        0.947
+  femaleMale         0.912        1.017      0.947        0.947        0.990
+  hispanic1          0.751        0.982      0.873        0.873        0.985
+  lowinc_10          0.716        0.874      0.824        0.824        0.907
+  size_100           0.739        0.947      0.828        0.828        0.943
+  year               0.645        0.947      0.797        0.797        0.997
+             interaction(covariance, n_schools, n_per_site)
+term          CR2.60.200 CR2-t.60.200 model.60.200 CR2.100.200 CR2-t.100.200
+  (Intercept)      0.907        0.907        0.977       0.963         0.963
+  black1           0.895        0.895        0.948       0.900         0.900
+  femaleMale       0.979        0.979        1.001       0.994         0.994
+  hispanic1        0.911        0.911        0.980       0.915         0.915
+  lowinc_10        0.910        0.910        0.956       0.975         0.975
+  size_100         0.869        0.869        0.942       0.956         0.956
+  year             0.879        0.879        1.001       0.910         0.910
+             interaction(covariance, n_schools, n_per_site)
+term          model.100.200
+  (Intercept)         1.005
+  black1              1.022
+  femaleMale          1.006
+  hispanic1           0.971
+  lowinc_10           0.988
+  size_100            1.013
+  year                0.988
+
+=== [ lme ] Coverage of S_m (fixed-m target), nominal 0.95 ===
+, , interaction(n_schools, n_per_site) = 15.25
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.909    0.929    0.957      0.902        0.924        0.954
+  black1       0.903    0.929    0.929      0.912        0.927        0.935
+  femaleMale   0.918    0.940    0.939      0.936        0.952        0.947
+  hispanic1    0.904    0.927    0.944      0.905        0.923        0.949
+  lowinc_10    0.876    0.909    0.934      0.875        0.906        0.934
+  size_100     0.907    0.933    0.957      0.903        0.931        0.953
+  year         0.850    0.887    0.939      0.858        0.887        0.942
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.902    0.924    0.954
+  black1       0.912    0.927    0.935
+  femaleMale   0.936    0.952    0.947
+  hispanic1    0.905    0.923    0.949
+  lowinc_10    0.875    0.906    0.934
+  size_100     0.903    0.931    0.953
+  year         0.858    0.887    0.942
+
+, , interaction(n_schools, n_per_site) = 30.25
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.924    0.938    0.958      0.925        0.939        0.948
+  black1       0.939    0.949    0.944      0.934        0.947        0.943
+  femaleMale   0.935    0.944    0.955      0.941        0.948        0.956
+  hispanic1    0.930    0.945    0.952      0.929        0.941        0.957
+  lowinc_10    0.904    0.919    0.929      0.908        0.921        0.928
+  size_100     0.910    0.931    0.953      0.914        0.928        0.947
+  year         0.887    0.900    0.948      0.889        0.899        0.952
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.925    0.939    0.948
+  black1       0.934    0.947    0.943
+  femaleMale   0.941    0.948    0.956
+  hispanic1    0.929    0.941    0.957
+  lowinc_10    0.908    0.921    0.928
+  size_100     0.914    0.928    0.947
+  year         0.889    0.899    0.952
+
+, , interaction(n_schools, n_per_site) = 60.25
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.929    0.936    0.951      0.929        0.935        0.947
+  black1       0.933    0.943    0.953      0.933        0.939        0.961
+  femaleMale   0.945    0.951    0.945      0.951        0.956        0.946
+  hispanic1    0.931    0.935    0.956      0.931        0.937        0.954
+  lowinc_10    0.943    0.947    0.950      0.940        0.945        0.950
+  size_100     0.935    0.938    0.967      0.929        0.940        0.956
+  year         0.905    0.910    0.941      0.903        0.908        0.942
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.929    0.935    0.947
+  black1       0.933    0.939    0.961
+  femaleMale   0.951    0.956    0.946
+  hispanic1    0.931    0.937    0.954
+  lowinc_10    0.940    0.945    0.950
+  size_100     0.929    0.940    0.956
+  year         0.903    0.908    0.942
+
+, , interaction(n_schools, n_per_site) = 100.25
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.941    0.942    0.956      0.944        0.945        0.955
+  black1       0.939    0.942    0.947      0.938        0.939        0.948
+  femaleMale   0.948    0.954    0.952      0.954        0.959        0.953
+  hispanic1    0.940    0.942    0.950      0.939        0.942        0.948
+  lowinc_10    0.937    0.939    0.945      0.933        0.938        0.944
+  size_100     0.935    0.936    0.948      0.936        0.937        0.943
+  year         0.923    0.925    0.945      0.920        0.925        0.944
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.944    0.945    0.955
+  black1       0.938    0.939    0.948
+  femaleMale   0.954    0.959    0.953
+  hispanic1    0.939    0.942    0.948
+  lowinc_10    0.933    0.938    0.944
+  size_100     0.936    0.937    0.943
+  year         0.920    0.925    0.944
+
+, , interaction(n_schools, n_per_site) = 15.100
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.906    0.941    0.965      0.903        0.924        0.963
+  black1       0.887    0.917    0.896      0.890        0.914        0.913
+  femaleMale   0.910    0.935    0.945      0.921        0.943        0.947
+  hispanic1    0.883    0.915    0.930      0.887        0.915        0.942
+  lowinc_10    0.866    0.901    0.932      0.871        0.895        0.932
+  size_100     0.914    0.936    0.971      0.901        0.925        0.970
+  year         0.840    0.875    0.931      0.841        0.869        0.928
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.903    0.924    0.963
+  black1       0.890    0.914    0.913
+  femaleMale   0.921    0.943    0.947
+  hispanic1    0.887    0.915    0.942
+  lowinc_10    0.871    0.895    0.932
+  size_100     0.901    0.925    0.970
+  year         0.841    0.869    0.928
+
+, , interaction(n_schools, n_per_site) = 30.100
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.933    0.944    0.965      0.926        0.938        0.957
+  black1       0.889    0.895    0.926      0.880        0.892        0.941
+  femaleMale   0.932    0.947    0.936      0.947        0.951        0.939
+  hispanic1    0.923    0.932    0.937      0.920        0.931        0.941
+  lowinc_10    0.925    0.937    0.948      0.919        0.936        0.951
+  size_100     0.924    0.932    0.946      0.916        0.927        0.939
+  year         0.887    0.899    0.941      0.885        0.899        0.938
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.926    0.938    0.957
+  black1       0.880    0.892    0.941
+  femaleMale   0.947    0.951    0.939
+  hispanic1    0.920    0.931    0.941
+  lowinc_10    0.919    0.936    0.951
+  size_100     0.916    0.927    0.939
+  year         0.885    0.899    0.938
+
+, , interaction(n_schools, n_per_site) = 60.100
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.942    0.950    0.956      0.942        0.953        0.953
+  black1       0.927    0.934    0.939      0.921        0.924        0.940
+  femaleMale   0.935    0.943    0.949      0.941        0.950        0.946
+  hispanic1    0.916    0.928    0.931      0.917        0.926        0.938
+  lowinc_10    0.915    0.923    0.930      0.909        0.913        0.930
+  size_100     0.943    0.947    0.966      0.943        0.947        0.959
+  year         0.919    0.924    0.949      0.922        0.924        0.947
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.942    0.953    0.953
+  black1       0.921    0.924    0.940
+  femaleMale   0.941    0.950    0.946
+  hispanic1    0.917    0.926    0.938
+  lowinc_10    0.909    0.913    0.930
+  size_100     0.943    0.947    0.959
+  year         0.922    0.924    0.947
+
+, , interaction(n_schools, n_per_site) = 100.100
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.933    0.938    0.953      0.934        0.938        0.951
+  black1       0.933    0.937    0.941      0.928        0.931        0.945
+  femaleMale   0.945    0.949    0.952      0.951        0.956        0.950
+  hispanic1    0.934    0.938    0.944      0.935        0.937        0.944
+  lowinc_10    0.942    0.945    0.945      0.938        0.943        0.943
+  size_100     0.934    0.938    0.960      0.935        0.940        0.953
+  year         0.923    0.925    0.940      0.927        0.931        0.941
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.934    0.938    0.951
+  black1       0.928    0.931    0.945
+  femaleMale   0.951    0.956    0.950
+  hispanic1    0.935    0.937    0.944
+  lowinc_10    0.938    0.943    0.943
+  size_100     0.935    0.940    0.953
+  year         0.927    0.931    0.941
+
+, , interaction(n_schools, n_per_site) = 15.200
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.903    0.942    0.967      0.895        0.922        0.958
+  black1       0.886    0.908    0.906      0.882        0.916        0.922
+  femaleMale   0.920    0.944    0.947      0.938        0.954        0.949
+  hispanic1    0.888    0.919    0.915      0.895        0.922        0.931
+  lowinc_10    0.869    0.910    0.935      0.871        0.904        0.941
+  size_100     0.891    0.931    0.968      0.887        0.925        0.957
+  year         0.824    0.861    0.938      0.825        0.861        0.941
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.895    0.922    0.958
+  black1       0.882    0.916    0.922
+  femaleMale   0.938    0.954    0.949
+  hispanic1    0.895    0.922    0.931
+  lowinc_10    0.871    0.904    0.941
+  size_100     0.887    0.925    0.957
+  year         0.825    0.861    0.941
+
+, , interaction(n_schools, n_per_site) = 30.200
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.912    0.925    0.946      0.910        0.921        0.942
+  black1       0.892    0.904    0.917      0.896        0.901        0.928
+  femaleMale   0.933    0.940    0.951      0.940        0.948        0.954
+  hispanic1    0.909    0.923    0.935      0.909        0.924        0.943
+  lowinc_10    0.921    0.935    0.934      0.915        0.930        0.940
+  size_100     0.902    0.922    0.959      0.905        0.918        0.954
+  year         0.880    0.902    0.955      0.884        0.904        0.955
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.910    0.921    0.942
+  black1       0.896    0.901    0.928
+  femaleMale   0.940    0.948    0.954
+  hispanic1    0.909    0.924    0.943
+  lowinc_10    0.915    0.930    0.940
+  size_100     0.905    0.918    0.954
+  year         0.884    0.904    0.955
+
+, , interaction(n_schools, n_per_site) = 60.200
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.933    0.939    0.946      0.934        0.940        0.946
+  black1       0.913    0.920    0.921      0.910        0.914        0.922
+  femaleMale   0.944    0.948    0.957      0.948        0.952        0.955
+  hispanic1    0.943    0.948    0.946      0.939        0.945        0.950
+  lowinc_10    0.935    0.941    0.945      0.932        0.938        0.942
+  size_100     0.918    0.923    0.946      0.918        0.924        0.940
+  year         0.907    0.914    0.940      0.910        0.912        0.941
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.934    0.940    0.946
+  black1       0.910    0.914    0.922
+  femaleMale   0.948    0.952    0.955
+  hispanic1    0.939    0.945    0.950
+  lowinc_10    0.932    0.938    0.942
+  size_100     0.918    0.924    0.940
+  year         0.910    0.912    0.941
+
+, , interaction(n_schools, n_per_site) = 100.200
+
+             interaction(covariance, method)
+term          CR2.cf CR2-t.cf model.cf CR2.normal CR2-t.normal model.normal
+  (Intercept)  0.946    0.949    0.956      0.942        0.946        0.946
+  black1       0.921    0.922    0.946      0.915        0.916        0.951
+  femaleMale   0.947    0.951    0.948      0.953        0.953        0.948
+  hispanic1    0.932    0.935    0.948      0.932        0.936        0.949
+  lowinc_10    0.938    0.942    0.952      0.936        0.937        0.951
+  size_100     0.948    0.954    0.969      0.948        0.952        0.967
+  year         0.917    0.922    0.940      0.915        0.920        0.940
+             interaction(covariance, method)
+term          CR2.qf CR2-t.qf model.qf
+  (Intercept)  0.942    0.946    0.946
+  black1       0.915    0.916    0.951
+  femaleMale   0.953    0.953    0.948
+  hispanic1    0.932    0.936    0.949
+  lowinc_10    0.936    0.937    0.951
+  size_100     0.948    0.952    0.967
+  year         0.915    0.920    0.940
+
+
+=== [ lme ] Mean estimated SE / MC SD of RESI ===
+             interaction(covariance, n_schools, n_per_site)
+term          CR2.15.25 CR2-t.15.25 model.15.25 CR2.30.25 CR2-t.30.25
+  (Intercept)     0.776       0.776       0.969     0.869       0.869
+  black1          0.795       0.795       0.990     0.901       0.901
+  femaleMale      0.923       0.923       1.002     0.948       0.948
+  hispanic1       0.794       0.794       1.003     0.874       0.874
+  lowinc_10       0.726       0.726       0.917     0.825       0.825
+  size_100        0.728       0.728       0.923     0.834       0.834
+  year            0.725       0.725       0.959     0.826       0.826
+             interaction(covariance, n_schools, n_per_site)
+term          model.30.25 CR2.60.25 CR2-t.60.25 model.60.25 CR2.100.25
+  (Intercept)       0.967     0.935       0.935       0.990      0.969
+  black1            0.992     0.934       0.934       1.018      0.940
+  femaleMale        1.000     1.000       1.000       1.017      0.975
+  hispanic1         0.989     0.945       0.945       1.035      0.957
+  lowinc_10         0.908     0.907       0.907       0.966      0.923
+  size_100          0.948     0.930       0.930       1.009      0.925
+  year              1.015     0.883       0.883       0.955      0.906
+             interaction(covariance, n_schools, n_per_site)
+term          CR2-t.100.25 model.100.25 CR2.15.100 CR2-t.15.100 model.15.100
+  (Intercept)        0.969        1.020      0.754        0.754        0.943
+  black1             0.940        0.988      0.735        0.735        0.961
+  femaleMale         0.975        0.988      0.892        0.892        0.985
+  hispanic1          0.957        1.004      0.747        0.747        0.985
+  lowinc_10          0.923        0.977      0.675        0.675        0.875
+  size_100           0.925        0.975      0.747        0.747        0.941
+  year               0.906        0.993      0.709        0.709        0.955
+             interaction(covariance, n_schools, n_per_site)
+term          CR2.30.100 CR2-t.30.100 model.30.100 CR2.60.100 CR2-t.60.100
+  (Intercept)      0.861        0.861        0.978      0.956        0.956
+  black1           0.844        0.844        1.002      0.879        0.879
+  femaleMale       0.916        0.916        0.954      0.977        0.977
+  hispanic1        0.863        0.863        0.981      0.898        0.898
+  lowinc_10        0.890        0.890        0.961      0.854        0.854
+  size_100         0.837        0.837        0.932      0.956        0.956
+  year             0.814        0.814        0.954      0.915        0.915
+             interaction(covariance, n_schools, n_per_site)
+term          model.60.100 CR2.100.100 CR2-t.100.100 model.100.100 CR2.15.200
+  (Intercept)        0.999       0.939         0.939         0.991      0.736
+  black1             0.984       0.935         0.935         0.996      0.769
+  femaleMale         1.006       1.005         1.005         1.022      0.910
+  hispanic1          0.973       0.968         0.968         0.992      0.766
+  lowinc_10          0.921       0.956         0.956         0.980      0.717
+  size_100           1.029       0.943         0.943         0.992      0.730
+  year               0.980       0.930         0.930         0.960      0.649
+             interaction(covariance, n_schools, n_per_site)
+term          CR2-t.15.200 model.15.200 CR2.30.200 CR2-t.30.200 model.30.200
+  (Intercept)        0.736        0.940      0.826        0.826        0.924
+  black1             0.769        0.964      0.844        0.844        0.945
+  femaleMale         0.910        1.017      0.954        0.954        0.996
+  hispanic1          0.766        0.976      0.882        0.882        0.987
+  lowinc_10          0.717        0.873      0.826        0.826        0.910
+  size_100           0.730        0.936      0.826        0.826        0.943
+  year               0.649        0.942      0.800        0.800        1.019
+             interaction(covariance, n_schools, n_per_site)
+term          CR2.60.200 CR2-t.60.200 model.60.200 CR2.100.200 CR2-t.100.200
+  (Intercept)      0.930        0.930        0.997       0.970         0.970
+  black1           0.883        0.883        0.942       0.895         0.895
+  femaleMale       0.981        0.981        1.004       1.012         1.012
+  hispanic1        0.913        0.913        0.982       0.929         0.929
+  lowinc_10        0.920        0.920        0.981       0.966         0.966
+  size_100         0.869        0.869        0.942       0.971         0.971
+  year             0.876        0.876        0.986       0.896         0.896
+             interaction(covariance, n_schools, n_per_site)
+term          model.100.200
+  (Intercept)         1.015
+  black1              1.027
+  femaleMale          1.027
+  hispanic1           0.989
+  lowinc_10           0.984
+  size_100            1.029
+  year                1.009
+
+=== Max |lme - lmer| over replicates ===
+    n_schools n_per_site n_rep covariance method    d_est  d_lower  d_upper
+1          15         25   999        CR2     cf 4.75e-05 8.44e-05 8.96e-05
+2          15         25   999      CR2-t     cf 4.75e-05 3.55e-04 9.44e-05
+3          15         25   999      model     cf 2.38e-04 6.80e-03 6.80e-03
+4          15         25   999        CR2 normal 4.75e-05 8.92e-05 8.43e-05
+5          15         25   999      CR2-t normal 4.75e-05 9.39e-05 8.81e-05
+6          15         25   999      model normal 2.38e-04 6.72e-03 6.82e-03
+7          15         25   999        CR2     qf 4.75e-05 8.92e-05 1.73e-04
+8          15         25   999      CR2-t     qf 4.75e-05 9.39e-05 1.80e-04
+9          15         25   999      model     qf 2.38e-04 6.72e-03 6.82e-03
+10         30         25   997        CR2     cf 6.44e-05 2.95e-05 3.62e-05
+11         30         25   997      CR2-t     cf 6.44e-05 2.98e-05 3.70e-05
+12         30         25   997      model     cf 7.79e-05 6.38e-05 9.74e-05
+13         30         25   997        CR2 normal 6.44e-05 3.61e-05 3.68e-05
+14         30         25   997      CR2-t normal 6.44e-05 3.69e-05 3.76e-05
+15         30         25   997      model normal 7.79e-05 6.96e-05 7.16e-05
+16         30         25   997        CR2     qf 6.44e-05 3.61e-05 8.95e-05
+17         30         25   997      CR2-t     qf 6.44e-05 3.69e-05 9.22e-05
+18         30         25   997      model     qf 7.79e-05 1.02e-04 9.35e-05
+19         60         25   969        CR2     cf 1.46e-05 1.98e-05 2.05e-05
+20         60         25   969      CR2-t     cf 1.46e-05 1.99e-05 2.07e-05
+21         60         25   969      model     cf 3.92e-05 4.27e-05 4.32e-05
+22         60         25   969        CR2 normal 1.46e-05 2.05e-05 2.07e-05
+23         60         25   969      CR2-t normal 1.46e-05 2.07e-05 2.09e-05
+24         60         25   969      model normal 3.92e-05 4.32e-05 4.37e-05
+25         60         25   969        CR2     qf 1.46e-05 2.05e-05 7.37e-05
+26         60         25   969      CR2-t     qf 1.46e-05 2.07e-05 7.42e-05
+27         60         25   969      model     qf 3.92e-05 4.32e-05 9.02e-05
+28        100         25   935        CR2     cf 5.70e-06 6.83e-06 6.34e-06
+29        100         25   935      CR2-t     cf 5.70e-06 6.84e-06 6.35e-06
+30        100         25   935      model     cf 2.36e-05 2.34e-05 2.50e-05
+31        100         25   935        CR2 normal 5.70e-06 6.97e-06 6.86e-06
+32        100         25   935      CR2-t normal 5.70e-06 6.99e-06 6.87e-06
+33        100         25   935      model normal 2.36e-05 2.50e-05 2.52e-05
+34        100         25   935        CR2     qf 5.70e-06 6.86e-06 7.15e-05
+35        100         25   935      CR2-t     qf 5.70e-06 1.03e-05 7.40e-05
+36        100         25   935      model     qf 2.36e-05 2.50e-05 2.50e-05
+37         15        100   966        CR2     cf 6.56e-05 1.42e-04 1.33e-04
+38         15        100   966      CR2-t     cf 6.56e-05 1.50e-04 1.39e-04
+39         15        100   966      model     cf 1.54e-04 1.53e-04 1.53e-04
+40         15        100   966        CR2 normal 6.56e-05 1.33e-04 1.33e-04
+41         15        100   966      CR2-t normal 6.56e-05 1.39e-04 1.39e-04
+42         15        100   966      model normal 1.54e-04 1.55e-04 1.55e-04
+43         15        100   966        CR2     qf 6.56e-05 1.33e-04 1.33e-04
+44         15        100   966      CR2-t     qf 6.56e-05 1.39e-04 1.39e-04
+45         15        100   966      model     qf 1.54e-04 1.54e-04 1.54e-04
+46         30        100   922        CR2     cf 7.08e-06 7.11e-06 7.30e-06
+47         30        100   922      CR2-t     cf 7.08e-06 7.12e-06 7.31e-06
+48         30        100   922      model     cf 6.79e-05 1.65e-04 7.46e-05
+49         30        100   922        CR2 normal 7.08e-06 7.31e-06 7.40e-06
+50         30        100   922      CR2-t normal 7.08e-06 7.32e-06 7.41e-06
+51         30        100   922      model normal 6.79e-05 7.47e-05 7.54e-05
+52         30        100   922        CR2     qf 7.08e-06 7.31e-06 7.31e-06
+53         30        100   922      CR2-t     qf 7.08e-06 7.32e-06 7.32e-06
+54         30        100   922      model     qf 6.79e-05 7.47e-05 7.47e-05
+55         60        100   913        CR2     cf 4.71e-07 8.09e-07 5.75e-07
+56         60        100   913      CR2-t     cf 4.71e-07 6.54e-07 5.80e-07
+57         60        100   913      model     cf 1.69e-05 1.77e-05 1.78e-05
+58         60        100   913        CR2 normal 4.71e-07 5.75e-07 5.78e-07
+59         60        100   913      CR2-t normal 4.71e-07 5.80e-07 5.83e-07
+60         60        100   913      model normal 1.69e-05 1.78e-05 1.81e-05
+61         60        100   913        CR2     qf 4.71e-07 6.91e-07 9.73e-06
+62         60        100   913      CR2-t     qf 4.71e-07 2.18e-06 1.43e-05
+63         60        100   913      model     qf 1.69e-05 1.78e-05 1.78e-05
+64        100        100   899        CR2     cf 6.17e-07 5.55e-07 6.01e-07
+65        100        100   899      CR2-t     cf 6.17e-07 6.26e-07 6.04e-07
+66        100        100   899      model     cf 7.63e-06 7.41e-06 7.75e-06
+67        100        100   899        CR2 normal 6.17e-07 6.01e-07 6.03e-07
+68        100        100   899      CR2-t normal 6.17e-07 6.04e-07 6.06e-07
+69        100        100   899      model normal 7.63e-06 7.75e-06 7.80e-06
+70        100        100   899        CR2     qf 6.17e-07 6.01e-07 2.45e-06
+71        100        100   899      CR2-t     qf 6.17e-07 6.04e-07 2.47e-06
+72        100        100   899      model     qf 7.63e-06 7.75e-06 7.75e-06
+73         15        200   926        CR2     cf 1.02e-04 3.45e-04 3.10e-04
+74         15        200   926      CR2-t     cf 1.02e-04 2.43e-04 3.31e-04
+75         15        200   926      model     cf 4.52e-04 5.18e-04 5.81e-04
+76         15        200   926        CR2 normal 1.02e-04 3.09e-04 3.09e-04
+77         15        200   926      CR2-t normal 1.02e-04 3.28e-04 3.29e-04
+78         15        200   926      model normal 4.52e-04 5.81e-04 5.83e-04
+79         15        200   926        CR2     qf 1.02e-04 3.09e-04 3.09e-04
+80         15        200   926      CR2-t     qf 1.02e-04 3.28e-04 3.28e-04
+81         15        200   926      model     qf 4.52e-04 5.81e-04 5.81e-04
+82         30        200   920        CR2     cf 1.29e-06 1.13e-06 1.28e-06
+83         30        200   920      CR2-t     cf 1.29e-06 3.22e-06 1.31e-06
+84         30        200   920      model     cf 2.42e-05 1.86e-05 1.20e-05
+85         30        200   920        CR2 normal 1.29e-06 1.28e-06 1.29e-06
+86         30        200   920      CR2-t normal 1.29e-06 1.30e-06 1.32e-06
+87         30        200   920      model normal 2.42e-05 1.21e-05 1.22e-05
+88         30        200   920        CR2     qf 1.29e-06 1.28e-06 9.64e-06
+89         30        200   920      CR2-t     qf 1.29e-06 4.88e-06 9.74e-06
+90         30        200   920      model     qf 2.42e-05 1.21e-05 1.21e-05
+91         60        200   897        CR2     cf 1.21e-06 1.61e-06 1.79e-06
+92         60        200   897      CR2-t     cf 1.21e-06 1.62e-06 1.80e-06
+93         60        200   897      model     cf 1.90e-05 1.88e-05 1.88e-05
+94         60        200   897        CR2 normal 1.21e-06 1.79e-06 1.80e-06
+95         60        200   897      CR2-t normal 1.21e-06 1.80e-06 1.81e-06
+96         60        200   897      model normal 1.90e-05 1.90e-05 1.90e-05
+97         60        200   897        CR2     qf 1.21e-06 2.80e-06 5.71e-06
+98         60        200   897      CR2-t     qf 1.21e-06 1.80e-06 5.75e-06
+99         60        200   897      model     qf 1.90e-05 1.88e-05 1.88e-05
+100       100        200   811        CR2     cf 7.85e-07 9.15e-07 9.88e-07
+101       100        200   811      CR2-t     cf 7.85e-07 9.16e-07 9.93e-07
+102       100        200   811      model     cf 2.27e-05 2.29e-05 2.30e-05
+103       100        200   811        CR2 normal 7.85e-07 9.88e-07 9.95e-07
+104       100        200   811      CR2-t normal 7.85e-07 9.92e-07 9.99e-07
+105       100        200   811      model normal 2.27e-05 2.30e-05 2.33e-05
+106       100        200   811        CR2     qf 7.85e-07 9.88e-07 5.29e-06
+107       100        200   811      CR2-t     qf 7.85e-07 9.92e-07 5.37e-06
+108       100        200   811      model     qf 2.27e-05 2.30e-05 2.30e-05

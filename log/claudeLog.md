@@ -1540,3 +1540,67 @@ once Goal 2/3/4's asymptotic variance derivations exist.
   0.72-0.82 under heteroskedasticity, sandwich 0.92-1.00.
 - `notes/resi_gam.qmd` target section rewritten; decision logged in
   instructions.md.
+
+## 2026-11-22 — Standalone mixed-model calibration report
+- Render `resiLongCalibrationSim/calibration_report.Rmd` with R Markdown
+  rather than Quarto, embedding styles, scripts, and figures in the HTML.
+- Use MathML for equations so the report does not require an external MathJax
+  service.
+- Added full-grid Model B and STAR CI coverage figures using the same plotting
+  helper as Model A. Hide table output while retaining calculations and figures.
+
+## 2026-11-23 — GAM/bam confidence intervals
+- Added `resi.gam` CIs for parametric coefficients and ANOVA terms. Coefficients
+  use signed normal intervals; parametric and smooth terms use QF inversion.
+- Smooth-term contrasts reproduce mgcv's Wald quadratic form, including
+  fractional `Ref.df`; effective QF degrees of freedom use the contrast
+  covariance trace. The default covariance remains `Vp`, with custom
+  `vcovfunc` support (including `stats::vcov(..., sandwich = TRUE)`).
+- Added CI tests for multifactor parametric terms, Gaussian and known-scale
+  fits, smooth-term inversion, fractional-df trace handling, and custom
+  covariance. Focused tests pass (23 assertions); the full package test suite
+  passed (250 assertions).
+- A 100-replicate base-scenario evaluation for `n = 200, 1000`, `k = 5`,
+  including gam and bam, completed with no fit/CI failures. Smooth x1 coverage
+  was 0.83-0.87 at n = 200 and 0.90-0.92 at n = 1000; smooth x2 was 0.90-0.95.
+  Other terms were roughly 0.90-0.98. The run preceded the fractional-df
+  bookkeeping refinement, so it is diagnostic rather than validation; repeat
+  on the latest code and broaden scenarios before considering coverage settled.
+  Saved the result to `gamCalibrationSim/gam_ci_coverage_pilot_pre_trace.rds`.
+
+## 2026-11-23 — GAM CI mathematical implementation note
+- Added the GAM/bam mathematical procedure to `notes/resi_mixed_ci.qmd`,
+  alongside the mixed-model derivation: T2(k) and noncentrality, mgcv's
+  fractional-rank transform, covariance scaling, QF/t-reference inversion,
+  signed coefficient intervals, and boundary fallbacks.
+- Distinguished the frozen GAM standardization from the mixed-model
+  influence-function propagation. Documented omitted scale, design,
+  covariance and smoothing-parameter uncertainty, and the limits of the
+  preliminary coverage evidence; no interval algorithm or scaling was changed.
+- Updated `notes/resi_gam.qmd` to link to the derivation and removed its
+  obsolete statement that `resi.gam()` errors.
+- Restored corrupted TeX escapes in the existing GAM target section and
+  rendered both notes as standalone HTML with embedded resources and MathML.
+  Checked the section links and absence of unconverted equations; numerically
+  verified the documented transform, eigenweights, trace, statistic, QF
+  endpoint equations and signed coefficient bounds against the implementation.
+
+## 2026-12-03 — Notation, review cleanup and GAM CI propagation
+- Added dimensions, indices and a symbol glossary to `notes/resi_mixed_ci.qmd`
+  and removed settled review questions. The mixed-model review still open is
+  the CR2 influence approximation; section 0.10 is an implementation inventory.
+- Separated the asymptotic Gaussian QF from the prototype's finite-df
+  noise mixture and derived the full Gaussian fixed-basis influence function
+  and the additional REML log-penalty/scale derivatives to investigate.
+  Weighted finite differences verified the fixed-basis influence calculation;
+  held-scale mgcv refits verified the analytic log-penalty derivatives.
+- Made sampling-based evaluation primary with the existing insurance
+  pairs-resampling design, fixed knots and full-data T2(k) targets.
+  Ran 100 replicates each at n = 500 and 1000, k = 10, and the supporting
+  Gaussian diagnostic (four scenarios x two sample sizes x 100 draws).
+  At n = 1000, propagated age-smooth coverage was 0.90/0.92 (model/sandwich)
+  versus 0.34/0.36 with frozen covariance and the same point estimator.
+  Propagated smoker intervals still undercovered (0.86/0.89).
+- Outputs are local RDS files in `gamCalibrationSim/`. The experiment
+  changes no package method, defaults or sample-size scaling. Full joint
+  REML propagation and validation of the penalized statistic remain open.

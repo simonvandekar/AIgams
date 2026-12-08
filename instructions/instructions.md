@@ -94,9 +94,8 @@ Covariates are rescaled by fixed divisors (not z-scores):
 
 ### Goal 2: Extend `resi_pe`/`resi_asymptotic` machinery to `lmer`/`lme`
 **Status:** Point estimator implemented and calibrated; asymptotic CIs
-implemented for `lmerMod` and `lme` provisionally (derivation note
-`notes/resi_mixed_ci.qmd`, not yet reviewed by Simon); validated on egsingle
-and, out of sample, on `mlmRev::star` (Goal 5d).
+implemented for `lmerMod` and `lme`; evaluated on egsingle and, out of sample,
+on `mlmRev::star` (Goal 5c). The derivation is in `notes/resi_mixed_ci.qmd`.
 
 **Point estimator (`RESI/R/resi_pe_mixed.R`).** `resi_pe.lmerMod` and
 `resi_pe.lme` return one `RESI` per coefficient (`z2S`, with `unbiased`) and
@@ -143,43 +142,173 @@ covariance, the variance-component (psi) uncertainty via a numerical (RE)ML
 Hessian. These feed the existing normal/QF/CF algorithms in
 `resi_asymptotic.R`. `vcovfunc = stats::vcov` gives the model-based version;
 `clubSandwich::vcovCR` the robust one. CR2 for unweighted `lmerMod` and
-supported `lme` fits with a cluster uses the internal `.mixedCiCR2()` (identical to clubSandwich,
-much faster). The four review questions at the end of the note were
-answered with the proposed defaults because Simon was unavailable; revisit.
+supported `lme` fits with a cluster uses the internal `.mixedCiCR2()` (identical
+to clubSandwich, much faster). The remaining derivation review is the robust
+CR2 influence approximation (unadjusted score perturbation and omission of
+the variance-parameter derivative).
 
 **Files:** `RESI/R/resi_pe_mixed.R`, `RESI/R/resi.R` (`resi.lmerMod`,
 `resi.lme`), `RESI/R/resi_asymptotic.R`, `RESI/R/mixed_simulations.R`.
 
 ### Goal 3: `resi_pe`/`resi` methods for `gam` and `bam` (mgcv)
-**Status:** Not started
+**Status:** Point estimates implemented and calibrated for the fixed-basis
+projection target T2(k); GAM/bam confidence intervals are now in progress.
 **Description:** Add `resi_pe.gam`/`resi.gam` (and `bam` inherits from class
 `c("bam","gam","glm","lm")`, so a shared method may be possible) supporting both
 a coefficients-style table (parametric terms) and an ANOVA-style table
 (parametric + smooth terms, using `mgcv`'s own Wald test for smooths via
 `summary.gam`/`anova.gam`).
-**Key design decisions:**
-- How to define/report a RESI for a smooth term with $\mathrm{edf} > 1$
-  degrees of freedom — treat it like an existing multi-df ANOVA term (reuses
-  `chisq2S`/QF machinery) using `mgcv`'s approximate smooth-term Wald statistic.
-- Which covariance to use: `mgcv`'s Bayesian posterior covariance
-  (`vcov(gam_obj, unconditional = FALSE)`, the default), the "sandwich"/frequentist
-  correction (`unconditional = TRUE`, i.e. `Vc`), or a true HC/cluster-robust
-  sandwich (does `sandwich::vcovHC` support `gam`/`bam` objects? needs checking)? Let's do the default Bayesian approach first.
-- Is `bam`'s fast/`discrete = TRUE` fitting path in scope, or only the
-  standard `bam` fit? Let's start with default bam fit and revisit once we know that works.
-**Expected behavior / acceptance criteria:** (SNV, 2026-11-17)
-1. Run calibration simulations first, as for the mixed model: the
-   population (truth) RESI values must be defined and the MC expectations of
-   the point estimates must converge to them, with model SEs matching the MC
-   SD. These must look as good as the mixed-model results before CIs are developed.
-2. RESI point estimates for penalized smooth terms have not been developed or
-   evaluated, so consistency is not guaranteed. Compare several ways of
-   obtaining the point estimates; some F and chi-square statistics reported by
-   mgcv can be biased (e.g. non-uniform p-values under the null). Use the mgcv
-   documentation for guidance.
+**Design decisions:**
+- Target: T2(k), the fixed-basis projection RESI, for consistency with other
+  RESI implementations; basis-free T1 is deferred.
+- Smooth terms use mgcv's Wald statistic and `Ref.df`; the CI should invert
+  the corresponding quadratic form, reusing RESI's QF method where its
+  reference law applies.
+- The current GAM/bam intervals use coefficient covariance conditional on
+  the fitted smoothing parameters; uncertainty from estimating those parameters
+  is not added as a separate component and coverage remains under evaluation.
+- Propagate uncertainty through the standardized effect (coefficients,
+  design moment, and scale/meat), as in the lm RESI implementation, not just
+  the coefficient covariance. Two frameworks, same T2(k) target: (1) the
+  standard lm RESI path on the spline columns (unpenalized fixed-k basis);
+  (2) the penalized REML fit with propagation at fixed lambda-hat. Propagating
+  lambda-hat through the REML score is not being pursued. Use the Gaussian
+  quadratic form as the asymptotic reference; the prototype's finite-df
+  mixture is a separate heuristic.
+- Two covariance roles, kept separate. (a) The estimator covariance
+  (`vcovfunc` + `vcov.args`, e.g. `type = "HC0"`/`"HC3"`; default
+  `sandwich::vcovHC` = HC3 for lm/glm) defines the RESI point estimate and the
+  point at which S is linearized. (b) The CI covariance (the variance of that
+  estimator's influence function) is always robust HC3 (`type` in
+  `resi_pe_asymptotic`, default HC3, which `resi()` always uses), even for a
+  parametric estimator: coefficient and meat perturbations are leverage
+  adjusted with 1/(1 - h) (penalized analogue: mgcv `hat`). Targets are
+  population values: HC0 sandwich (robust) or mean squared residual (model) on
+  the full data, as in the lm CI validation.
+- All simulations place knots from each drawn sample (mgcv/`ns()` defaults),
+  not fixed full-data knots, matching the lm CI validation.
+- The default covariance is mgcv's model-based `Vp`. A user-supplied
+  `vcovfunc` may provide another supported covariance (including
+  `stats::vcov(..., sandwich = TRUE)`); `sandwich::vcovHC` is not the gam
+  covariance implementation.
+- Initial CI validation targets Gaussian gam/bam fits and the established
+  fixed-basis target. Use sampling-based calibration and performance studies
+  as the primary evidence, following the linear/mixed-model plasmodes.
+  For GAMs, start with pairs drawn from the insurance data and full-data
+  projection targets; knots are placed per sample. Use synthetic scenarios as
+  diagnostics.
+  Discrete bam and other families require separate validation.
+**Validation:** Point estimates were calibrated before CI development:
+`tests/run_gam_calibration.R` covers base, step, weak-curve, and heteroskedastic
+scenarios, while `tests/run_gam_insurance.R` evaluates pairs resampling of the
+insurance data. Results are in `gamCalibrationSim/gam_calibration_report.html`
+and the GAM note. The initial CI implementation is in `RESI/R/resi_pe_gam.R`;
+`tests/run_gam_ci_coverage.R` evaluates coverage against T2(k) across the same
+scenarios and includes the bam engine for the base scenario. Coverage results
+are preliminary: a 100-replicate base pilot (n = 200, 1000; k = 5; gam/bam;
+model-based and sandwich covariance) completed without fit/CI failures.
+Smooth x1 coverage was 0.83-0.87 at n = 200 and 0.90-0.92 at n = 1000;
+smooth x2 coverage was 0.90-0.95. Other terms were roughly 0.90-0.98.
+This pilot preceded the fractional-df bookkeeping refinement and suggests
+undercoverage, so the latest implementation needs another run and broader
+scenarios before the CI method is considered validated. The pilot output is
+`gamCalibrationSim/gam_ci_coverage_pilot_pre_trace.rds`; shared DGP and truth
+code is in `tests/gam_calibration_lib.R`.
+`tests/run_gam_ci_propagation.R` compares frozen and propagated Gaussian
+references for the same unpenalized projection, alongside the penalized
+frozen comparator. It defaults to the insurance plasmode, with the synthetic
+scenarios available as a diagnostic. The derivations and pilot results
+are in `notes/resi_mixed_ci.qmd`; no package defaults have changed.
+`tests/run_gam_ci_benchmark.R` (output
+`gamCalibrationSim/gam_ci_benchmark_insurance.rds`; 500 insurance draws at
+n = 500 and 1000, k = 10, per-sample knots, exact full-data T2(k) targets)
+compares the standard lm RESI path on the spline columns, the propagated
+unpenalized fit, the penalized REML fit propagated at fixed lambda-hat, and
+the current frozen package GAM CI. Estimator settings: model-based, HC0, HC3;
+the CI covariance is HC3 unless labelled otherwise. Comparators: `lm_prefix`
+(the pre-fix package lm CI with an HC0 estimator, which was built on the HC3
+statistic, so its bounds equal the HC3 bounds; verified against the committed
+package), `lm_ci_hc0` (HC0 in both roles), and the frozen GAM CI, whose only
+robust option is mgcv's sandwich (HC1-type n/(n - edf) scaling, no leverage
+weights, plus Vp - Ve), so it has no HC0/HC3 variant. Smoker coverage
+(truth 2.53 robust, 1.63 model), n = 500 / 1000, 500 reps, MCSE about 0.01:
+HC0 estimator with HC3 CI 92/93%; HC0 in both roles 83/90%; pre-fix package
+37/67%; HC3 estimator 37/67% (unchanged by the fix). The HC3 shortfall is
+point-estimate bias (-0.51/-0.22 vs HC0 -0.07/-0.03), not CI variance.
+Penalized propagated: model 92/93%, HC0 81/88%, HC3 69/78%; frozen GAM CI
+model 34/34%, mgcv sandwich 21/19%. At n = 1000 the HC0-estimator lm path
+covers 85-96% across ANOVA terms (s(bmi) 85%); the penalized propagated
+fit's weak s(bmi) (near-boundary lambda-hat) covers 65% (robust) and 81%
+(model). The propagated GAM influence includes the derivative of the meat
+through beta-hat (nonzero under misspecification), which the package lm/glm
+influence omits; with HC3 estimator weights it is unstable at high leverage
+(smoker width 1.03 vs 0.58) and does not fix the bias. The
+`basis_no_meat_beta` method reproduces the package (within 0.01 coverage).
+Estimator/CI covariance split (2026-12-07; proposal, package defaults not
+changed): `tests/run_hc_split_lmglm.R` (output `gamCalibrationSim/hc_split_lmglm.rds`;
+1000 reps, n = 100/200/500/1000, the `insurancePlasmodeSim` lm/glm robust
+formulas, HC0 targets) compares HC3 estimator + HC3 CI (current), HC0
+estimator + HC3 CI, and HC0 in both roles. lm: the split removes the HC3
+bias (smoker -0.22/-0.12/-0.05/-0.02 vs about 0) and raises smoker
+coverage to 95/94/95/93% (from 70/81/88/91%). glm: comparable at n >= 200; at
+n = 100 the HC0 estimator is unstable under quasi-separation (about 12% of draws
+have RESI > 5) and biased upward for small terms. GAM extensions
+(`gam_ci_benchmark_insurance_k5.rds`, n = 250/500/1000; `..._k10_n250.rds`):
+the HC0 estimator lm path covers 93% on average at k = 5 and 90% at k = 10,
+n = 250 (HC3 estimator: 82% and 68%; smoker 7% at k = 10). Open issue: s(bmi)
+undercovers as n grows (k = 5: 95/85/82%) with no bias; its CI-implied SD is
+about 0.7 of the empirical SD.
+Package split implemented (2026-12-08): `resi()`/`resi_pe()`/`resi_pe_asymptotic()`
+take `vcovfunc`/`vcov.args` (tests, default HC3), `resi.vcovfunc`/`resi.vcov.args`
+(RESI point estimate; NULL = unadjusted HC0 version of `sandwich::vcovHC`, else
+`vcov.args`), and `ci.vcov.type` (CI, default HC3; `type` deprecated). Documented
+in the "Covariance estimators" section of `?resi`. lm and glm both use it.
+s(bmi) diagnosis (2026-12-08; `tests/diag_sbmi_*.R`, k = 5): not knots (fixed
+population knots give the same coverage). b-hat behaves (oracle-V Wald matches the
+noncentral chi-square); the excess variance comes from V-hat. Asymptotic n Var(S)
+for s(bmi): package influence (residuals frozen) 1.43-1.54, exact numerical IF
+including the meat derivative through beta-hat 1.67, Monte Carlo at n = 4000 1.93
+(s(bmi):smokeryes 2.87 / 3.70 / 3.91). The sample estimate of u'Sigma_R u is biased
+low (n = 1000 mean 1.03 vs population 1.54) because 74% of the s(bmi) influence
+variance comes from 1% of the population (bmi extremes near the boundary knots).
+Undercoverage grows with n because the V-hat term grows relative to the chi-square
+term (n S^4 vs S^2). Convergence (`tests/diag_sbmi_conv.R`): the package variance
+estimate converges (n = 1k/4k/16k/64k: 1.04/1.59/1.61/1.56) to its population
+value 1.54, not to the true limit (MC 1.74-1.84; exact IF 1.67), so the large-n
+undercoverage is the omitted meat-through-beta-hat term; the finite-sample bias is
+transient. Meat-through-beta term (approved for evaluation 2026-12-08): added to
+`.resi_contrast_ext` (robust lm/glm) behind `options(RESI.ci.meat_beta)` (default
+TRUE since 2026-12-08). Matches the numerical IF exactly (lm s(age)/s(bmi)/s(bmi):smoker 9.93/1.77/3.78;
+glm smoker 8.11 vs 6.75 without). GAM lm path (`tests/run_gam_meatbeta_eval.R`, paired,
+`gamCalibrationSim/gam_meatbeta_eval_k5*.rds`, `_k10.rds`): modest gains on most smooths;
+k = 5 s(bmi) with the term 0.83/0.85/0.93/0.93/0.95 at n = 1k/2k/4k/8k/16k (CI SD equals
+empirical SD from n = 4000), so the remaining n <= 2000 shortfall is slow convergence of
+the variance estimate. insurancePlasmodeSim (`plasmode/qf_split_meatbeta`): neutral on
+average; lm smoker 0.926/0.931 -> 0.954/0.947 at n = 1000/5000. Default: on (Simon chose "on"); option `RESI.ci.meat_beta = FALSE` disables it.
+insurancePlasmodeSim (qf, 1000 reps, default n grid) with the split vs commit b11560a
+(`gamCalibrationSim/plasmode/qf_split`, `qf_b11560a`): robust lm mean coverage
+0.945/0.931/0.945/0.950 vs 0.879/0.898/0.925/0.940 at n = 50/100/200/500 (smoker
+0.975/0.958/0.957/0.954 vs 0.520/0.715/0.834/0.910); robust glm equal at n >= 200
+(within Monte Carlo error) but at n = 50/100 the HC0 estimate is unstable under
+separation (smoker bias 3.6/0.25). Parametric settings unchanged.
+Robust glm smoker undercoverage at n = 1000-5000 (0.92/0.88/0.91; same in b11560a,
+0.92/0.89/0.90) diagnosed 2026-12-08: near-separation in the plasmode population
+(beta_smoker = 6.3; only 7 of 274 smokers have charges <= 15000). Those 7 points carry
+87% of the population influence variance of S (IF skewness 11, kurtosis 156), so the
+per-sample SE is noisy (CV 0.19/0.12 at n = 2000/5000) and negatively correlated with
+S-hat; oracle-SD intervals cover 0.94-0.96, so the target and average variance are
+correct. Large-n run (`plasmode/qf_split_meatbeta_largen/sim_raw`; n = 50000 glm stopped): coverage 0.947/0.946 at
+n = 10000/20000 (SD ratio 1.00, CV(se) 0.04). Slow convergence, not a bug. Robust glm
+replicate failures at n = 50/100 (about 18%) are pre-existing (b11560a 820/863 of 1000).
 **Files:**
-- Functions: `RESI/R/resi_pe.R`, `RESI/R/resi.R`, `RESI/R/resi_asymptotic.R`
-- Output: Similar functionality to other methods in the package. There shouldn't be a CS-RESI here -- even if gam is using lmer to fit, it is not truly a mixed model and L-RESI should just be called RESI if we use lme4/nlme machinery to get the effect sizes and CIs.
+- Implementation/tests: `RESI/R/resi_pe_gam.R`,
+  `RESI/tests/testthat/test-resi_pe_gam.R`
+- Simulation: `tests/gam_calibration_lib.R`,
+  `tests/run_gam_ci_coverage.R`,
+  `tests/run_gam_ci_propagation.R`, `tests/run_gam_ci_benchmark.R`,
+  `tests/gam_insurance_lib.R`,
+  `gamCalibrationSim/gam_ci_coverage_pilot_pre_trace.rds`
+- No mixed-model/CS-RESI distinction applies to GAM/bam fits.
 
 ### Goal 4: `resi_pe`/`resi` methods for `gamm` (mgcv, PQL via nlme/lme4)
 **Status:** Not started
@@ -245,17 +374,22 @@ history archived in `log/claudeLog.md`.
 simulation truth (Lyu limit and S_m), so no bootstrap reference is required
 for the mixed-model CIs.
 
-**5c. CI coverage** for the mixed-model CIs (Goal 2):
-`tests/run_mixed_ci_coverage.R` (reduced grid `n_schools in {15,100}` x
-`n_per_site in {25,200}`, 1000 replicates, seed 2027, ~3 h on 24 cores) writes
-`resiLongCalibrationSim/mixed_ci_coverage.rds`; results are in the
-"Confidence interval coverage" section of the calibration report. The full
-grid has not been run. Each replicate is fitted with both lmer and
-`nlme::lme` (column `engine`); `mixed_ci_engine_agreement.rds` holds the
-maximum lme-lmer difference per cell. Result: lme coverage is within 0.012 of lmer; nlme's
-optimiser fails to converge in up to 19% of replicates (g = 100, m = 200),
-which are excluded from the lme rows. The coverage code is dataset-agnostic
-(`tests/mixed_ci_coverage_lib.R`).
+**5c. CI coverage** for the mixed-model CIs (Goal 2): complete on the full
+`n_schools` `{15, 30, 60, 100}` by `n_per_site` `{25, 100, 200}` grid,
+1000 attempted replicates per cell, seed 2027. Model A (lmer and lme) is in
+`resiLongCalibrationSim/mixed_ci_coverage_full.rds`; Model B (lmer) is in
+`mixed_ci_coverage_B_full.rds`. Out-of-sample STAR coverage is in
+`star/star_ci_coverage_full.rds`. Across non-intercept coefficient terms and
+cells, mean coverage is about 0.94-0.95 model-based, about 0.93 for CR2-t,
+and about 0.92 for CR2; weakest CR2 coverage is about 0.82 for `year` at
+15 schools, improved to about 0.86 with CR2-t. Model A lme/lmer coverage
+agrees closely. ANOVA QF/CF generally improve small-sample, near-boundary
+coverage over normal-reference intervals. Successful replicates range from
+811-1000 for Model A, 999-1000 for Model B, and 963-1000 for STAR. The
+data-driven coverage figures and summary are in
+`resiLongCalibrationSim/calibration_report.Rmd` (render with
+`rmarkdown::render()`); the run drivers are `tests/run_mixed_ci_coverage.R`
+and `tests/run_star_validation.R`.
 
 **5d. Out-of-sample validation on `mlmRev::star`** (Tennessee STAR; chosen
 by Claude because Simon was unavailable): same framework, data preparation in
@@ -264,7 +398,7 @@ city/suburb/rural; student id made unique within school; `fl_10` =
 school free-lunch percentage / 10), model
 `math ~ yrs + sx + black + ses + cltype + schtype3 + fl_10 + (1 | sch/sid)`.
 `tests/run_star_validation.R [calibration|coverage]` runs the 4 x 3
-calibration grid (seed 2026) and the 2 x 2 coverage grid (seed 2027, lmer)
+calibration grid (seed 2026) and full 4 x 3 coverage grid (seed 2027, lmer)
 and writes `resiLongCalibrationSim/star/*.rds`; report
 `resiLongCalibrationSim/star/star_validation_report.Rmd`. Replicates whose
 design loses a factor level (rank-deficient X) are counted as failed fits
@@ -319,3 +453,7 @@ Record settled decisions here to avoid relitigating them in future sessions.
 | Goal 3 (gam/bam) design: target T1 = basis-free S_j^2 = E[(f_j - projection onto other terms)^2]/sigma^2 (fixed-basis T2 reported as diagnostic); df correction = Ref.df (edf1); covariance = mgcv default Vp only (Ve, Vc, sandwich not considered; revisit if calibration fails); zero-null-space terms (bs="re", select=TRUE, shrinkage) excluded from v1 (warn, NA); Gaussian family first | Simon (notes/resi_gam.qmd questions) | 2026-11-17 |
 | `resi_pe.gam` implemented (RESI branch `gam-resi`, PR statimagcoll/RESI#58) per the Goal 3 design. Exclusion of zero-null-space terms matches mgcv's `reTest` condition (penalized and `null.space.dim == 0`, which includes shrinkage bases and `select = TRUE`). Insurance resampling evaluation uses the full-data fixed-basis projection T2(k) (knots fixed from the full data) as the target, because T1 is not well defined under pairs resampling; to be confirmed by Simon | Simon approved gam implementation; asked for an insurance resampling evaluation with smoker x nonlinear age | 2026-11-18 |
 | Goal 3 target revised: T2(k), the fixed-basis projection noncentrality (supersedes T1), for consistency with RESI for other misspecified models; T1 (basis-free) needs a nonparametric approach and is deferred. Covariance: parametric (`Vp`) unless accurate robust software exists; mgcv `vcov.gam(sandwich = TRUE)` evaluated against the robust T2(k). Behaviour of lambda-hat is mgcv's responsibility; calibration adds realistic scenarios (threshold effect/truncation, weak curve with large lambda-hat, heteroskedastic errors). Insurance target (full-data fixed-basis fit, sigma^2 = mean squared residual) confirmed as parametric T2(k) | Simon | 2026-11-20 |
+| GAM CIs: benchmark (1) standard lm RESI on the spline columns and (2) penalized REML fit with propagation at fixed lambda-hat; do not propagate lambda-hat via the REML score. All simulations use per-sample knot placement. Robust estimation uses HC3 (HC0 only for full-data targets) | Simon: "Don't do step 3, just steps 1 and 2"; random knots "is the scenario we should be evaluating in all simulations"; HC3 "consistently performs better" | 2026-12-04 |
+| Estimator covariance (`vcovfunc`/`vcov.args`) defines the RESI estimate and the linearization point of S; the CI covariance is always robust HC3 regardless of the estimator. `.resi_contrast_ext` now linearizes at `vcovmat_n` (meat = A (nV) A) for robust lm/glm; default output unchanged. Default estimator stays `sandwich::vcovHC` (HC3) | Simon: "The CI routine should use HC3 ... consistently regardless of what covariance estimator is used to compute the point estimate"; keep the HC3 default and compare HC0/HC3 bias | 2026-12-05 |
+| Three covariance roles implemented for lm/glm: tests `vcovfunc`/`vcov.args` (HC3), RESI estimate `resi.vcovfunc`/`resi.vcov.args` (NULL = HC0 for `vcovHC`), CI `ci.vcov.type` (HC3). Regression tests pin old HC3 values via `resi.vcov.args = list(type = "HC3")` | Simon: "use the arguments you describe in the table and document clearly, but concisely"; "use the lm approach for glm to be consistent" | 2026-12-08 |
+| Meat-through-beta-hat influence term included by default in the robust lm/glm CI variance (`options(RESI.ci.meat_beta = FALSE)` to disable); validated against the numerical influence function; glm hand-computed test updated to include it | Simon chose "on" after the GAM/plasmode evaluation | 2026-12-09 |

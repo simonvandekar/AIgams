@@ -42,10 +42,11 @@ if ("coverage" %in% steps) {
     n_schools = getOption("resi.cov.n_schools", c(15, 100)),
     n_per_site = getOption("resi.cov.n_per_site", c(25, 200)),
     nsim = nsim, mc.cores = mc_cores, seed = 2027, keep_reps = TRUE,
-    rep_fun = make_ci_rep(form_star, "sch", "sid"))
+    rep_fun = make_ci_rep(form_star, "sch", "sid", cr2_t = getOption("resi.cr2_t", TRUE)))
   long <- coverage_long(cov_out, "sch", "sid:sch")
   coverage <- summarize_coverage(long)
-  if (getOption("resi.save.reps", FALSE)) saveRDS(do.call(rbind, long), file.path(out_dir, "star_ci_coverage_reps.rds"))
-  saveRDS(coverage, file.path(out_dir, "star_ci_coverage.rds"))
+  tag <- getOption("resi.coverage.tag", "")
+  if (getOption("resi.save.reps", FALSE)) saveRDS(do.call(rbind, long), file.path(out_dir, paste0("star_ci_coverage", tag, "_reps.rds")))
+  saveRDS(coverage, file.path(out_dir, paste0("star_ci_coverage", tag, ".rds")))
   print_coverage(coverage)
 }

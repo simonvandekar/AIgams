@@ -4,14 +4,19 @@ subtitle: "`mlmRev::egsingle` two-stage hierarchical plasmode resampling"
 date: "`r Sys.Date()`"
 output:
   html_document:
+    self_contained: true
+    math_method: mathml
     toc: true
     toc_depth: 3
     toc_float: true
     number_sections: true
 ---
 
+<!-- Render from the repository root with
+     rmarkdown::render("resiLongCalibrationSim/calibration_report.Rmd"). -->
+
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, results = "hide")
 options(knitr.kable.NA = "")
 library(knitr)
 
@@ -193,7 +198,7 @@ variance (a well-known property of best linear unbiased prediction), so
 each BLUP pool is first centered to exactly mean zero and then rescaled so
 its variance equals the corresponding fitted variance component before any
 resampling:
-$$b^*_i = (b_i - \bar b) \times \sqrt{\hat\sigma^2 \Big/ \tfrac{1}{G}\textstyle\sum_i (b_i - \bar b)^2}$$
+$$b^*_i = (b_i - \bar b) \times \sqrt{\frac{\hat\sigma^2}{\frac{1}{G}\sum_i (b_i - \bar b)^2}}$$
 The $1/G$ (population) variance is used because generated units draw with
 replacement from the pool, so the variance of a draw is exactly
 $\hat\sigma^2$. (An earlier version used the $1/(G-1)$ sample variance,
@@ -631,10 +636,10 @@ ci_agg <- function(cov_df) {
 }
 ci_grid <- readRDS("mixed_ci_coverage_grid.rds")
 grid_agg <- ci_agg(ci_grid)
-```
-
-```{r ci-grid, fig.width = 11, fig.height = 6.5}
+plot_ci_grid <- function(grid_agg) {
 m_cols <- setNames(c("#1b9e77", "#d95f02", "#7570b3"), c(25, 100, 200))
+old_par <- par(no.readonly = TRUE)
+on.exit(par(old_par))
 par(mfrow = c(2, 3), mar = c(4, 4, 2.5, 1))
 for (spec in list(c("coefficients", "normal"), c("anova", "qf"))) {
   for (cv in c("model", "CR2", "CR2-t")) {
@@ -657,6 +662,11 @@ for (spec in list(c("coefficients", "normal"), c("anova", "qf"))) {
              lty = 1, pch = 19, bty = "n", cex = 0.85)
   }
 }
+}
+```
+
+```{r ci-grid, fig.width = 11, fig.height = 6.5}
+plot_ci_grid(grid_agg)
 ```
 
 ```{r ci-grid-table}
@@ -789,6 +799,65 @@ kable(data.frame(
             max(abs(lme_cmp$coverage_S_Lyu.lme - lme_cmp$coverage_S_Lyu.lmer)))),
   digits = 4, caption = "Coverage of lme intervals relative to lmer intervals")
 ```
+
+### Full-grid coverage: Model A, Model B, and STAR
+
+The full 4 × 3 design grid was also evaluated for Model A (both `lmer` and
+`lme`), Model B (`lmer`), and the independent `mlmRev::star` dataset
+(`lmer`), with 1000 attempted replicates per cell. Failed model fits are
+excluded from the coverage calculation; the saved `n_rep` records the
+successful replicate count. Tables are hidden throughout this report, but
+their calculations are retained. The figures show mean coverage over
+non-intercept terms (solid lines) and minimum coverage over terms (dotted
+lines), with color indicating `n_per_site`, as in the Model A figure.
+
+```{r ci-full-grid-summary}
+full_ci <- list(
+  "egsingle A, lmer" = readRDS("mixed_ci_coverage_full.rds"),
+  "egsingle A, lme" = readRDS("mixed_ci_coverage_full.rds"),
+  "egsingle B, lmer" = readRDS("mixed_ci_coverage_B_full.rds"),
+  "STAR, lmer" = readRDS("star/star_ci_coverage_full.rds")
+)
+full_ci <- do.call(rbind, lapply(names(full_ci), function(nm) {
+  x <- full_ci[[nm]]
+  engine <- if (grepl(", lme$", nm)) "lme" else "lmer"
+  x <- x[x$engine == engine & x$term != "(Intercept)", ]
+  x$dataset <- nm
+  x
+}))
+full_ci_summary <- aggregate(
+  coverage_S_m ~ dataset + table + covariance + method,
+  full_ci, function(x) c(mean = mean(x), min = min(x))
+)
+full_ci_summary <- do.call(data.frame, full_ci_summary)
+full_ci_summary$coverage <- sprintf("%.3f / %.3f",
+                                    full_ci_summary$coverage_S_m.mean,
+                                    full_ci_summary$coverage_S_m.min)
+kable(full_ci_summary[, c("dataset", "table", "covariance", "method", "coverage")],
+      row.names = FALSE,
+      col.names = c("Dataset / engine", "Table", "Covariance", "Method",
+                    "Mean / minimum"))
+```
+
+#### Model B: full-grid CI coverage
+
+```{r ci-full-grid-model-b, fig.width = 11, fig.height = 6.5, fig.cap = "Model B, lmer: fixed-m target coverage on the full design grid. Top row: signed coefficient normal intervals. Bottom row: ANOVA QF intervals. Columns: model-based, CR2, and CR2-t covariance/reference choices. Solid lines show mean coverage over non-intercept terms; dotted lines show the minimum. Colors indicate n_per_site; the dashed horizontal line is nominal 95% coverage."}
+plot_ci_grid(ci_agg(full_ci[full_ci$dataset == "egsingle B, lmer", ]))
+```
+
+#### STAR: full-grid CI coverage
+
+```{r ci-full-grid-star, fig.width = 11, fig.height = 6.5, fig.cap = "STAR, lmer: fixed-m target coverage on the full design grid, using the same panels, colors, and axes as Model B. Solid lines show mean coverage over non-intercept terms; dotted lines show the minimum. Top row: signed coefficient normal intervals; bottom row: ANOVA QF intervals."}
+plot_ci_grid(ci_agg(full_ci[full_ci$dataset == "STAR, lmer", ]))
+```
+
+Across these full-grid runs, the mean non-intercept coefficient coverage is
+about 0.94–0.95 for model-based intervals, 0.93 for CR2-t, and 0.92 for CR2.
+The lowest coefficient coverage is concentrated in `year` with few schools:
+around 0.82 for CR2 and 0.86 for CR2-t. This pattern is similar across both
+egsingle models and STAR. For ANOVA terms, QF/CF generally improve on the
+normal-reference intervals for small-sample, near-boundary terms. The
+model-based `lme` and `lmer` coverage summaries are nearly identical.
 
 ## Interpretation
 

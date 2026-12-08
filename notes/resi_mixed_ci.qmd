@@ -1,8 +1,8 @@
 ---
-title: "Asymptotic confidence intervals for mixed-model RESI"
-subtitle: "Derivation note (implemented provisionally; awaiting review)"
+title: "Confidence intervals for mixed-model and GAM RESI"
+subtitle: "Notation, implementation, and coverage experiments"
 author: "RESI package project notes"
-date: 2026-11-15
+date: 2026-12-03
 format:
   html:
     toc: true
@@ -19,14 +19,95 @@ with nested random effects, e.g. Model A
 `math ~ year + female + black + hispanic + size_100 + lowinc_10 + (1 | schoolid/childid)`.
 The interval algorithms are unchanged; the new work is the estimator of
 $\Sigma_R$, which must reflect that the independent replicates are
-**schools** (the outermost grouping factor), not observations. Nothing here
-is implemented yet.
+**schools** (the outermost grouping factor), not observations. This procedure
+is implemented for supported `lmerMod` and `lme` fits. The section
+[GAM/bam confidence intervals](#gam-ci) describes the newer GAM prototype,
+including its mathematical construction and limitations. Reusing the same
+QF inversion does not mean that the GAM version yet has the mixed-model
+uncertainty propagation or validated coverage.
+
+## Notation {.unnumbered}
+
+Dimensions are for one model and, where applicable, one tested term. A hat
+denotes a sample estimate, a bar an average, and a dot or differential a
+first-order perturbation of its argument. Vectors are columns. $I_r$ is the
+$r\times r$ identity ($I$ when its size is clear), $\|\cdot\|$ is the
+Euclidean norm, $E$ denotes expectation, $\Pr$ probability,
+$\operatorname{Var}$ covariance, and $\operatorname{tr}$ trace.
+Matrix powers $C^{1/2}$ and $C^{-1/2}$ use the symmetric positive square root
+for positive-definite $C$; $C^-$ denotes an inverse on retained directions.
+
+### Mixed models {.unnumbered}
+
+| Symbol | Meaning | Dimension or range |
+|---|---|---|
+| $s,\ g$ | School index and number of independent schools | $s=1,\ldots,g$; $g\in\mathbb N$ |
+| $n_s,\ n_{\mathrm{row}},\ q_s,\ q,\ p$ | Rows in school $s$, total rows, random-effect coordinates local to the school, total random-effect coordinates, and fixed-effect coefficients | Counts in $\mathbb N$; $n_{\mathrm{row}}=\sum_s n_s$ |
+| $k,\ m_1$ | Tested mixed-model term and its contrast dimension | $k$ a term label; $1\le m_1\le p$ |
+| $n_k,\ c_s,\ \bar c$ | Normalizing count for term $k$; units counted within school $s$ for that term when applicable; their school average | $n_k,c_s\in\mathbb N$; $\bar c\in\mathbb R_{\ge0}$ |
+| $N,\ m$ | Number of students and mean students per school in the plasmode, respectively | $N=\sum_s c_s$ when counting students; $m=N/g$ for an observed design |
+| $y_s,\ X_s,\ Z_s$ | School responses, fixed-effect design, and random-effect design | $\mathbb R^{n_s}$, $\mathbb R^{n_s\times p}$, $\mathbb R^{n_s\times q_s}$ |
+| $y,\ X,\ Z$ | Full response and design arrays | $\mathbb R^{n_{\mathrm{row}}}$, $\mathbb R^{n_{\mathrm{row}}\times p}$, $\mathbb R^{n_{\mathrm{row}}\times q}$ |
+| $\beta,\ \hat\beta$ | Population fixed-effect coefficients and fitted coefficients | $\mathbb R^p$ |
+| $\sigma,\ \sigma^2,\ \tau^2_{\mathrm{school}},\ \tau^2_{\mathrm{child}}$ | Residual SD and variance; Model A's school and child random-intercept variances | Nonnegative scalars |
+| $\Lambda,\ \theta,\ \psi,\ q_\theta,\ q_\psi$ | Relative random-effect covariance factor; its free parameters; fitted-variance parameter vector $(\theta,\sigma)$; their dimensions | $\Lambda\in\mathbb R^{q\times q}$; $\theta\in\mathbb R^{q_\theta}$, $\psi\in\mathbb R^{q_\psi}$, $q_\psi=q_\theta+1$ |
+| $G_s(\psi),\ V_s(\psi),\ V$ | Random-effect covariance local to school $s$; marginal covariance of its outcome vector; full outcome covariance | $\mathbb R^{q_s\times q_s}$, $\mathbb R^{n_s\times n_s}$, $\mathbb R^{n_{\mathrm{row}}\times n_{\mathrm{row}}}$ |
+| $\ell,\ q_\ell,\ Z_\ell,\ \Lambda_\ell,\ \Sigma_\ell$ | Random-effect grouping-level index; its total coordinates; its columns of $Z$; its block of $\Lambda$; and the covariance of one level-$\ell$ unit's random effects | $\ell$ ranges over grouping levels; $Z_\ell\in\mathbb R^{n_{\mathrm{row}}\times q_\ell}$, $\Lambda_\ell\in\mathbb R^{q_\ell\times q_\ell}$, $\Sigma_\ell\in\mathbb R^{r_\ell\times r_\ell}$ with $r_\ell$ random coefficients per unit |
+| $\mathcal I_s,\ U_s,\ \tilde U_s$ | School information, unadjusted GLS score, and CR2-adjusted score | $\mathcal I_s\in\mathbb R^{p\times p}$; $U_s,\tilde U_s\in\mathbb R^p$ |
+| $\mathcal I,\ \bar{\mathcal I},\ B,\ \bar B$ | Population and sample mean information; population and sample mean score outer product (sandwich meat) | Each in $\mathbb R^{p\times p}$ |
+| $\Sigma_g,\ \hat V,\ \hat V_{\mathrm{CR2}}$ | Per-school asymptotic covariance of the fixed effects; chosen finite-sample coefficient covariance; CR2 choice of that covariance | Each in $\mathbb R^{p\times p}$ |
+| $L,\ L\beta,\ \Sigma_{\beta,k}$ | Contrast matrix for term $k$; contrasted coefficients; per-$n_k$ covariance of those coefficients | $\mathbb R^{m_1\times p}$, $\mathbb R^{m_1}$, $\mathbb R^{m_1\times m_1}$ |
+| $R_k,\ \hat R_k,\ S_k,\ \hat S_k$ | Population and fitted standardized coefficient/contrast; its population norm and displayed unsigned point estimate | $R_k,\hat R_k\in\mathbb R^{m_1}$; $S_k,\hat S_k\in\mathbb R_{\ge0}$ |
+| $S_m,\ S_{\mathrm{Lyu}}$ | RESI at the expected design with fixed $m$; its Lyu--Welsh large-$m$ limit | Nonnegative scalars, per term |
+| $\phi_s,\ J_\beta,\ J_\psi,\ \hat V_\psi$ | Influence contribution of school $s$; derivatives of $R_k$ in fixed coefficients and variance parameters; covariance estimate of $\hat\psi$ | $\mathbb R^{m_1}$, $\mathbb R^{m_1\times p}$, $\mathbb R^{m_1\times q_\psi}$, $\mathbb R^{q_\psi\times q_\psi}$ |
+| $d\mathcal I,\ dB,\ d\Sigma_{\beta,k},\ dR_k$ | Perturbations in information, meat, per-unit contrast covariance, and standardized contrast | First two $\mathbb R^{p\times p}$, then $\mathbb R^{m_1\times m_1}$ and $\mathbb R^{m_1}$ |
+| $J_{\mathcal I}[\cdot],\ J_B[\cdot],\ \mathcal L_C^{-1}$ | Directional derivatives into $R_k$; solution operator for $C D+D C=\Delta$ given $\Delta$, with $C=\Sigma_{\beta,k}^{1/2}$ | First two map symmetric $p\times p$ matrices to $\mathbb R^{m_1}$; $C,D,\Delta\in\mathbb R^{m_1\times m_1}$ are symmetric in the last expression |
+| $\gamma_1,\ \gamma_2,\ \overline{\phi^a}$ | Standardized skewness and excess kurtosis for the CF reference; school average of the $a$th power of scalar influences ($a=2,3$ below) | Real scalars, for signed contrasts |
+
+### Shared interval notation {.unnumbered}
+
+| Symbol | Meaning | Dimension or range |
+|---|---|---|
+| $n,\ r,\ c$ | Count used in the test statistic ($n_k$ for mixed models, row count for GAMs); dimension of the standardized contrast; fixed factor in a hypothetical change of units | $n,r\in\mathbb N$; $c>0$ |
+| $\hat R,\ \widetilde S,\ \hat\Sigma_R$ | Fitted standardized contrast; its raw norm; $n$ times the estimated sampling covariance of the standardized contrast | $\mathbb R^r$, $\mathbb R_{\ge0}$, $\mathbb R^{r\times r}$ |
+| $T^2,\ T_{\mathrm{obs}},\ T_{\mathrm{obs},j}$ | Random Wald/QF statistic and its observed value (indexed by GAM term when needed) | Nonnegative scalars; $T_{\mathrm{obs}}=n\lVert\hat R\rVert^2$ |
+| $\alpha,\ L_{\mathrm{CI}},\ U_{\mathrm{CI}},\ U_0$ | Nominal noncoverage probability, lower and upper CI bounds, and fallback upper bound at the null | $\alpha\in(0,1)$; bounds real, nonnegative for unsigned CIs |
+| $d,\ H_0,\ \widehat{\mathrm{se}}$ | Denominator reference df ($\infty$ for the Gaussian reference); hypothesis that the tested effect is zero; estimated standard error | $d\in(0,\infty]$; SE nonnegative scalar |
+| $z_\pi,\ t_{d,\pi},\ \Phi$ | Standard-normal and Student-$t$ quantiles at probability $\pi$; standard-normal CDF | $\pi\in(0,1)$; quantiles real; $\Phi:\mathbb R\to[0,1]$ |
+| $\chi^2_a(\lambda),\ F(a,d),\ Q_{\chi^2_a}(\pi),\ Q_{F(a,d)}(\pi)$ | Chi-square law (df $a$, noncentrality $\lambda$; central when omitted), $F$ law and central quantiles | Laws/quantiles on $\mathbb R_{\ge0}$; $a,d>0$ for finite df, $\lambda\ge0$ |
+| $h,\ \omega_h,\ P,\ v,\ v_h$ | QF component index, covariance eigenweights, orthogonal eigenvector matrix, plug-in signal direction in those coordinates, and its component | $h=1,\ldots,r$; $\omega_h\ge0$; $P\in\mathbb R^{r\times r}$; $v\in\mathbb R^r$, $v_h\in\mathbb R$ |
+| $u,\ \delta_h(u)$ | Candidate magnitude to invert over; standardized shift of component $h$ (its square is the component noncentrality) | Nonnegative scalar $u$; $\delta_h(u)\in\mathbb R$ |
+| $Z_h,\ W,\ w,\ Q_u,\ Q_{u,d}$ | Independent standard-normal reference draws; common chi-square denominator draw and its realized value (not a fitted model variable); normal and noise-only $t$ QFs at magnitude $u$ | $Z_h\in\mathbb R$; $W,w,Q_u,Q_{u,d}\in\mathbb R_{\ge0}$ |
+| $p_{\mathrm{tail}}(u),\ t$ | Upper-tail probability at the observed statistic; generic nonnegative threshold for that statistic | $p_{\mathrm{tail}}(u)\in[0,1]$; $t\ge0$ |
+
+### GAMs and Gaussian propagation experiment {.unnumbered}
+
+| Symbol | Meaning | Dimension or range |
+|---|---|---|
+| $i,\ j,\ h,\ a$ | Observation, term, spectral-coordinate, and (in signed intervals) coefficient indices | $i=1,\ldots,n$; $j$ a term label; $h$ runs over retained spectral coordinates; $a=1,\ldots,p$ for coefficients |
+| $k,\ p,\ p_j,\ r,\ N_{\mathrm{pop}}$ | Spline basis size before identifiability constraints, full number of coefficients, term-block dimension, retained QF dimension, and number of rows in the empirical population | Counts in $\mathbb N$; $r\le p_j\le p$ |
+| $z,\ x=x(z),\ y,\ m_0(z),\ e$ | Raw covariates, their full basis/design column vector, response, true conditional mean, and population working residual | $z$ in the covariate space; $x\in\mathbb R^p$; $y,m_0(z),e\in\mathbb R$ |
+| $X,\ X_j,\ b,\ b_j,\ \vartheta$ | Full model matrix; its term block (or the term columns of the fit's QR factor in the Wald calculation); population projection coefficients, their term block, and trial projection coefficients | $X\in\mathbb R^{n\times p}$; $X_j$ has $p_j$ columns and $n$ rows (or rows of the fit's QR factor); $b,\vartheta\in\mathbb R^p$, $b_j\in\mathbb R^{p_j}$ |
+| $M,\ B,\ \sigma^2$ | Expected design outer product, per-row sandwich meat, and working residual second moment $E[e^2]$ | $M,B\in\mathbb R^{p\times p}$; $\sigma^2>0$ |
+| $\Sigma,\ \Sigma_{jj},\ \hat V,\ \hat V_{jj}$ | Per-observation covariance or working covariance of the projection coefficients and its term block; selected finite-sample covariance of fitted coefficients and its block | Full matrices $\mathbb R^{p\times p}$, blocks $\mathbb R^{p_j\times p_j}$ |
+| $C,\ b_j^*,\ \Sigma_{jj}^*$ | Invertible within-term coordinate change; coefficient block and covariance after that change | $C,\Sigma_{jj}^*\in\mathbb R^{p_j\times p_j}$, $b_j^*\in\mathbb R^{p_j}$ |
+| $S_j,\ R_j,\ \hat R_j,\ \widetilde R_a$ | Unsigned T2($k$) term effect, population full-rank standardized contrast (scalar for a signed coefficient), fitted standardized contrast, raw fitted signed coefficient effect | $S_j\ge0$; $R_j\in\mathbb R^{p_j}$; $\hat R_j\in\mathbb R^r$; $\widetilde R_a\in\mathbb R$ |
+| $A_j,\ F_j,\ r_j,\ r_0,\ \nu,\ r_{\mathrm{eff}}$ | Fitted term transform; mgcv $F$ statistic; reported term `Ref.df` (parametric df for parametric terms); integer and fractional parts of `Ref.df`; QF covariance trace | $A_j\in\mathbb R^{r\times p_j}$; $F_j\ge0$; $r_j,r_{\mathrm{eff}}>0$; $r_0=\lfloor r_j\rfloor$; $0\le \nu<1$ |
+| $\mathrm{edf}$ | Effective degrees of freedom associated with fitted coefficients; their sum is the effective model dimension | Vector in $\mathbb R^p$ |
+| $Q,\ H,\ U,\ \rho_h,\ D$ | Thin QR factors of term columns; eigenvector matrix and eigenvalues of $H\hat V_{jj}H^\top$; diagonal covariance eigenvalue matrix in the parametric transform | $Q$ has $p_j$ columns; $H,U,D\in\mathbb R^{p_j\times p_j}$ before rank reduction; $\rho_h\ge0$ |
+| $B_\nu,\ D_*,\ C_*,\ \omega_\pm$ | Last-two-coordinate fractional-rank block; their original eigenvalues on a diagonal; their rescaled block; the two fractional QF eigenweights | Matrices $\mathbb R^{2\times2}$; $\omega_\pm\ge0$ |
+| $\dot b_i,\ \dot M_i,\ \dot B_i,\ \dot\sigma_i^2,\ \dot\Sigma_i,\ \dot R_{j,i}$ | Observation-$i$ influence contributions to coefficients, design information, meat, scale, coefficient covariance and standardized contrast | $\mathbb R^p$; three $p\times p$ matrices ($\dot M_i,\dot B_i,\dot\Sigma_i$); one real scale perturbation; $\dot R_{j,i}\in\mathbb R^{p_j}$ |
+| $C_j,\ D_{j,i}$ | Symmetric square root of the term covariance and its derivative for observation $i$ | $\mathbb R^{p_j\times p_j}$ |
+| $\ell,\ q_\lambda,\ K_\ell,\ K_\lambda,\ G_\lambda$ | Penalty index, number of free penalties in the simple REML setup below, component penalty, aggregate penalty, penalized cross-product | $\ell=1,\ldots,q_\lambda$; matrices $\mathbb R^{p\times p}$ |
+| $\lambda_\ell,\ \kappa_\ell,\ \eta,\ b_\lambda,\ \Omega_\lambda$ | Smoothing parameter and its log; joint log smoothing/scale parameters; penalized coefficients; $n$ times model-based penalized coefficient covariance | $\lambda_\ell>0$, $\kappa_\ell\in\mathbb R$, $\eta\in\mathbb R^{q_\lambda+1}$, $b_\lambda\in\mathbb R^p$, $\Omega_\lambda\in\mathbb R^{p\times p}$ |
+| $\mathbb P,\ \mathbb P_n,\ \mathcal D,\ \nabla_\eta\mathcal D,\ H_\eta$ | Population and empirical observation laws; negative restricted log likelihood, its gradient in $\eta$, and its Hessian | Probability measures on observations; $\mathcal D\in\mathbb R$; gradient in $\mathbb R^{q_\lambda+1}$; $H_\eta\in\mathbb R^{(q_\lambda+1)\times(q_\lambda+1)}$ |
+| $d_{\mathbb P}\nabla_\eta\mathcal D,\ d\hat\eta,\ R_{\lambda,j}^{\mathrm{full}}$ | Score perturbation from changing the empirical law; resulting tuning-parameter perturbation; full-rank penalized standardized contrast | First two in $\mathbb R^{q_\lambda+1}$; $R_{\lambda,j}^{\mathrm{full}}\in\mathbb R^{p_j}$ |
 
 ## Setup and estimand
 
 Schools $s = 1,\dots,g$ are independent. School $s$ has data
 $(y_s, X_s, Z_s)$ with marginal covariance
-$V_s(\psi) = Z_s G(\psi) Z_s^\top + \sigma^2 I$, where $\psi$ collects the
+$V_s(\psi) = Z_s G_s(\psi) Z_s^\top + \sigma^2 I_{n_s}$, where $\psi$ parameterizes the
 variance components ($\tau^2_{\text{school}}, \tau^2_{\text{child}},
 \sigma^2$ for Model A). Define the per-school quantities
 $$
@@ -37,8 +118,8 @@ and their school averages $\bar{\mathcal I} = g^{-1}\sum_s \mathcal I_s$,
 $\bar B = g^{-1}\sum_s U_sU_s^\top$. With population counterparts
 $\mathcal I = E(\mathcal I_s)$ and $B = E(U_sU_s^\top)$,
 $$
-\sqrt g(\hat\beta - \beta) \to N(0, \Sigma_\theta), \qquad
-\Sigma_\theta = \mathcal I^{-1} B \mathcal I^{-1}
+\sqrt g(\hat\beta - \beta) \overset{d}{\longrightarrow} N(0, \Sigma_g), \qquad
+\Sigma_g = \mathcal I^{-1} B \mathcal I^{-1}
 \;(= \mathcal I^{-1} \text{ if the model is correct}).
 $$
 
@@ -46,7 +127,7 @@ For a term with contrast $L$ ($m_1$ rows) and term-specific count $n_k$
 ($g$ for between-school terms, $N$ students for within-school terms, as in
 `resi_pe(level = 2)`), the per-unit covariance and standardized coefficient are
 $$
-\Sigma_{\beta,k} = \frac{n_k}{g} L\Sigma_\theta L^\top, \qquad
+\Sigma_{\beta,k} = \frac{n_k}{g} L\Sigma_g L^\top, \qquad
 R_k = \Sigma_{\beta,k}^{-1/2} L\beta, \qquad S_k = \|R_k\|.
 $$
 At a fixed average cluster size $m$, with $\mathcal I$ the expected
@@ -60,27 +141,29 @@ model-based `vcov(fit)` $=(\sum_s \hat{\mathcal I}_s)^{-1}$ or the
 school-clustered CR2 sandwich `clubSandwich::vcovCR(fit, cluster = school,
 type = "CR2")`. Then $n_k\|\hat R_k\|^2 = T^2$ is the ordinary Wald
 statistic, and $\hat S_k = \{\max(0, T^2 - m_1)/n_k\}^{1/2}$ and
-$\hat R_k = Z/\sqrt{n_k}$ are the existing `resi_pe` point estimates.
+$\hat R_k = (L\hat\beta)/\sqrt{n_k L\hat V L^\top}$ (for $m_1=1$, before
+point-estimate bias correction) are on the existing `resi_pe` scales.
 
-## The role of $n_k$: the intervals do not depend on it
+## The role of $n_k$: scale equivariance
 
-All of the manuscript's intervals depend on $n$ and $\hat\Sigma_R$ only
-through $\hat\Sigma_R / n = \widehat{\operatorname{Var}}(\hat R_k)$:
+For a fixed choice of reference and independent sampling units, the interval
+uses the standardized contrast and its estimated covariance
+$\hat\Sigma_R / n = \widehat{\operatorname{Var}}(\hat R_k)$:
 
-- The normal interval is $\hat R \pm z\sqrt{\hat\Sigma_R/n}$.
-- The QF noncentralities are $n s^2 \hat v_k^2/\hat\lambda_k$, with
-  $\hat\lambda_k$ the eigenvalues of $\hat\Sigma_R = n\,\widehat{\operatorname{Var}}(\hat R)$.
+- A scalar normal interval is $\hat R \pm z_{1-\alpha/2}\sqrt{\hat\Sigma_R/n}$.
+- The QF component noncentralities are $n u^2 v_h^2/\omega_h$, with
+  $\omega_h$ the eigenvalues of $\hat\Sigma_R = n\,\widehat{\operatorname{Var}}(\hat R)$.
 - $T^2 = n\|\hat R\|^2$ is the Wald statistic.
-- The null limit is $U_0 = \{\chi^2_{1-\alpha, m_1}/n\}^{1/2}$, on the
+- The Gaussian-reference null fallback is $U_0 = \{Q_{\chi^2_{m_1}}(1-\alpha)/n\}^{1/2}$, on the
   scale of $R$.
 
 So if we estimate $\operatorname{Var}(\hat R_k)$ directly, the intervals
-are equivariant in $n_k$: changing $n_k$ rescales the estimate, the true
-value and the interval by the same $\sqrt{n_k}$. The choice of $n_k$ (and the
-"$m \to \infty$ vs fixed $m$" question) fixes the *scale and meaning* of the
-target, but not coverage. Coverage depends only on whether
-$\operatorname{Var}(\hat R_k)$ is estimated well and on which target the
-interval is compared to (Section 7).
+are equivariant to a **fixed** change of units: replacing $n_k$ by
+$c\,n_k$ for fixed $c>0$ divides the estimate, the matching target, and the
+interval by $\sqrt c$. That does not make different design regimes or a
+random count equivalent: a count that varies with the sampled schools also
+contributes to the variance, and coverage depends on
+[which target is scored](#targets-and-expected-coverage).
 
 We therefore pass the existing functions
 `.resi_ci_{normal_signed, normal_unsigned, qf, cf}` a "contrast" with
@@ -101,17 +184,18 @@ Here $J_\beta = \Sigma_{\beta,k}^{-1/2}L$, and $J_{\mathcal I}[\cdot]$,
 $J_B[\cdot]$ are the directional derivatives of $R$ through
 $\Sigma_{\beta,k}$:
 $$
-d\Sigma_{\beta,k} = \tfrac{n_k}{g} L\{-\mathcal I^{-1}\,d\mathcal I\,\Sigma_\theta
- - \Sigma_\theta\, d\mathcal I\, \mathcal I^{-1}
+d\Sigma_{\beta,k} = \tfrac{n_k}{g} L\{-\mathcal I^{-1}\,d\mathcal I\,\Sigma_g
+ - \Sigma_g\, d\mathcal I\, \mathcal I^{-1}
  + \mathcal I^{-1}\, dB\, \mathcal I^{-1}\}L^\top,
-\qquad dR = -\,\mathcal L^{-1}_{\Sigma^{1/2}}(d\Sigma_{\beta,k})\,\Sigma_{\beta,k}^{-1/2}\, R ,
+\qquad dR_k = -\,\Sigma_{\beta,k}^{-1/2}
+ \mathcal L^{-1}_{\Sigma_{\beta,k}^{1/2}}(d\Sigma_{\beta,k})\, R_k ,
 $$
-(for the model-based covariance $\Sigma_\theta = \mathcal I^{-1}$ there is
+(for the model-based covariance $\Sigma_g = \mathcal I^{-1}$ there is
 no separate meat and the first bracket is just $-\mathcal I^{-1}\,d\mathcal
 I\,\mathcal I^{-1}$), where $\mathcal L^{-1}_{\Sigma^{1/2}}$ solves the Lyapunov equation for the
 derivative of the matrix square root. This is the same "W-matrix" formula
 already in `.resi_contrast()`. For $m_1 = 1$ it reduces to
-$dR = -R\, d\Sigma_{\beta,k}/(2\Sigma_{\beta,k})$. Evaluating $d\mathcal I$
+$dR_k = -R_k\, d\Sigma_{\beta,k}/(2\Sigma_{\beta,k})$. Evaluating $d\mathcal I$
 and $dB$ directly at each school's deviation avoids any
 $\operatorname{vec}$/Kronecker derivative arrays.
 
@@ -129,7 +213,7 @@ uncorrelated to first order with functions of the design.
 \sum_s c_s$, where $c_s$ is the number of level-$k$ units (students) in
 school $s$, so $n_k$ is itself a school-level sum and term (b) must also
 perturb it:
-$d\Sigma_{\beta,k} \mathrel{+}= (c_s - \bar c)\, L\Sigma_\theta L^\top/g$.
+$d\Sigma_{\beta,k} \mathrel{+}= (c_s - \bar c)\, L\Sigma_g L^\top/g$.
 This largely cancels the school-size component of $\mathcal I_s - \mathcal I$.
 Without it the design SD of `year` on `egsingle` is overstated about
 fourfold (0.15 vs 0.039 from a brute-force resampling of school profiles at
@@ -146,14 +230,6 @@ the population of school profiles, so (b) must be included to cover them.
 If the user instead wants inference conditional on the observed schools
 (fixed design), (b) is dropped.
 
-*Observation (not a proposed change):* `.resi_contrast()` for lm/glm
-propagates $\hat A$ and $\hat B$ only through $\hat\theta$
-($dR/d\theta = \partial R/\partial\theta + J_A\,dA/d\theta + J_B\,dB/d\theta$).
-It omits the terms $\psi'_i - A$ and $\psi_i\psi_i^\top - B$ that are
-analogous to (b) and (c). This is exact for $A$ under a fixed design, but
-not in general for $B$. I mention it only because the mixed-model version
-makes these terms explicit.
-
 ## Model-based covariance
 
 $\hat\Sigma_{\beta,k} = n_k L\,\mathrm{vcov}(\text{fit})\,L^\top$ depends on
@@ -163,21 +239,19 @@ the data only through $(\hat{\mathcal I}, \hat\psi)$, so (c) is absent.
   (g\bar{\mathcal I})^{-1}$, so the conditional contribution is exactly
   $J_\beta (g\bar{\mathcal I})^{-1} J_\beta^\top = I_{m_1}/n_k$. That is,
   $\Sigma_R$ starts from $I$, as in the parametric case of the manuscript.
-- **(b)** $\hat{\mathcal I}_s = X_s^\top V_s(\hat\psi)^{-1}X_s$. For Model A
-  these are exactly the `lyuSchoolStats()` quantities
-  $A_s - b_sb_s^\top/(1/\tau^2_{\text{school}} + c_s)$. In general they are
-  computed per school by Woodbury from lme4's $Z_s$ and $\Lambda$.
+- **(b)** $\hat{\mathcal I}_s = X_s^\top V_s(\hat\psi)^{-1}X_s$ is computed
+  per school by Woodbury from lme4's $Z_s$ and $\Lambda$.
 - **($\psi$)** $\Sigma_{\beta,k}$ depends on $\psi$ through $\mathcal I(\psi)$:
   $J_\psi$ is obtained by finite differences of $R$ in the lme4 covariance
   parameters, recomputing $\sum_s \mathcal I_s(\psi)$, and
-  $\widehat{\operatorname{Var}}(\hat\psi)$ is the inverse Hessian of the
-  (RE)ML deviance in the same parameters, by `numDeriv`. This is the
-  mixed-model analogue of the manuscript's $\phi$ derivative.
+  $\widehat{\operatorname{Var}}(\hat\psi)$ is twice the numerical
+  (RE)ML deviance Hessian's pseudo-inverse in the same parameters.
 
   *Check:* for a between-school term with $m$ large, $R \propto
   \tau_{\text{school}}^{-1}$ and $\operatorname{Var}(\hat\tau^2) \approx
-  2\tau^4/g$. That gives a $\psi$ contribution of $R^2/(2n_k)$, i.e.
-  $\Sigma_R = 1 + R^2/2$, the familiar normal-theory result.
+  2\tau_{\text{school}}^4/g$. For that scalar term the variance-component
+  contribution is $R_k^2/(2n_k)$ since $n_k=g$, in addition to the conditional
+  outcome contribution $1/n_k$.
 
 ## Robust (CR2, clustered at school) covariance
 
@@ -223,16 +297,16 @@ because $\sqrt{28.7/25} = 1.07$.
 
 ## Intervals
 
-These are the existing algorithms, with $(n_k, \hat\Sigma_R)$ from
-Sections 3–6:
+These are the manuscript algorithms with the mixed-model
+$(n_k,\hat\Sigma_R)$ defined above:
 
 | Table | Normal | QF | CF |
 |---|---|---|---|
-| Coefficients (signed, $m_1=1$) | $\hat R \pm z\,\widehat{\mathrm{se}}$ | — | signed CF, with skewness from $\hat\phi_s$, sample size $g$ |
+| Coefficients (signed, $m_1=1$) | $\hat R \pm z_{1-\alpha/2}\,\widehat{\mathrm{se}}$ | Uses the signed normal helper | Signed CF, with skewness from $\hat\phi_s$, sample size $g$ |
 | ANOVA (unsigned) | Algorithm 1 (truncated, $U_0$ at boundary) | Algorithm 2 | Algorithm 3 |
 
-The signed-CF skewness needs per-replicate influence values. I will use the
-school-level $\hat\phi_s$ with $g$ in place of $n$:
+The signed-CF skewness uses school-level $\hat\phi_s$ with $g$ in
+place of $n$:
 $\gamma_1 = g^{-1/2}\,\overline{\phi^3}/\overline{\phi^2}^{3/2}$. The
 $\psi$ term is not a sum over schools and is treated as Gaussian. For the
 model-based version, (a) is represented by $J_\beta\mathcal I^{-1}\hat U_s$
@@ -245,21 +319,24 @@ automatically (`ref.df = NULL` resolves to $g-1$ if `robust`, $\infty$
 otherwise; there is no new user option). With reference df $d$, the Gaussian noise in
 each algorithm is replaced by $t_d$ noise, and the signal is left unscaled:
 
-- Normal: $z$ and $\chi^2_{m_1}$ quantiles become $t_d$ and $m_1 F(m_1, d)$.
-- QF/CF: $T^2 = \sum_k \lambda_k\bigl(Z_k\sqrt{d/W} + \sqrt{\nu_k(S)}\bigr)^2$,
+- Normal: $z_{1-\alpha/2}$ becomes $t_{d,1-\alpha/2}$ and the null
+  $\chi^2_{m_1}$ quantile becomes the corresponding $m_1F(m_1,d)$ quantile.
+- QF/CF: $Q_{u,d} = \sum_h \omega_h\bigl(Z_h\sqrt{d/W} + \delta_h(u)\bigr)^2$,
   $W \sim \chi^2_d$. Given $W = w$ this is the $\chi^2$-reference law at
-  $S\sqrt{w/d}$, exceeding $T^2_{\text{obs}}\,w/d$ (since $\nu_k \propto S^2$),
+  $u\sqrt{w/d}$, exceeding $T_{\mathrm{obs}}w/d$ (since $\delta_h(u)\propto u$),
   and the probability is averaged over $W$ with a 20-node generalized
   Gauss–Laguerre rule (max error $3\times10^{-4}$ at $d=4$, $\le 2\times10^{-6}$
   for $d \ge 9$ against the exact shifted $t$). Under
-  $H_0$, $T^2/m_1 \sim F(m_1, d)$.
+  $H_0$ with unit weights, $Q_{0,d}/m_1 \sim F(m_1,d)$. Otherwise this QF
+  uses a weighted numerator, not an ordinary $F$ law.
 - Signed CF: the moments of $Z\sqrt{d/W}$ add to the scale and the
   $\gamma_1$, $\gamma_2$ terms.
 
-The exact noncentral-$F$ alternative, $T^2 = Q\,d/W$, scales the signal by
-$d/W$ as well. It adds $n S^2/(2d)$ to the variance of $n\hat S^2$, which
-double counts: $\hat\Sigma_R$ already contains the variance-estimation
-uncertainty. For within-school terms ($n \gg g$) that version over-covered
+Multiplying the entire QF by $d/W$ (a noncentral-$F$ construction for unit
+weights) instead scales the signal by $\sqrt{d/W}$ inside the square.
+That introduces a separate, signal-dependent source of variation on top
+of the covariance-estimation variability already in $\hat\Sigma_R$.
+For within-school terms ($n \gg g$) that version over-covered
 badly (`year` ANOVA 0.97 against 0.86 for the signed $t$ interval), and its
 unsigned 1-df interval disagreed with the signed one. With the noise-only
 form, the two agree.
@@ -293,7 +370,12 @@ Each interval is evaluated against both targets:
   fixed-$m$ bias already shown in the calibration figure. This is a property
   of the estimand, not the interval.
 
-## Implementation (provisional, pending review)
+## Mixed-model implementation {#implementation-provisional-pending-review}
+
+This section is an implementation inventory; no further review of the
+settled model-based procedure or reference-distribution choice is requested
+here. The remaining substantive point is the
+[robust CR2 approximation](#remaining-review).
 
 - `RESI/R/resi_mixed_ci.R`:
   - `.mixedCiGls()` evaluates $V^{-1}X$, $\hat\beta$, the information and
@@ -324,10 +406,10 @@ Each interval is evaluated against both targets:
   `vcov.args$type` is set) selects the robust version. `resi.lme` has the
   same arguments (shared helper `.resiMixedWithCi()`); see the next section.
 - `.resi_ci_qf()` (1-df ANOVA terms) now always inverts the exact identity
-  $P(\chi^2_1(\lambda) \ge q) = \Phi(\sqrt\lambda - \sqrt q) +
-  \Phi(-\sqrt\lambda - \sqrt q)$. `pchisq` loses precision for large
-  arguments (it warns at $q \approx 300$, $\lambda \approx 100$ and returns
-  0 at $q = 9000$, $\lambda = 8000$, where the tail is $2.9 \times 10^{-8}$).
+  $\Pr(\chi^2_1(\lambda) \ge t) = \Phi(\sqrt\lambda - \sqrt t) +
+  \Phi(-\sqrt\lambda - \sqrt t)$. `pchisq` loses precision for large
+  arguments (it warns at $t \approx 300$, $\lambda \approx 100$ and returns
+  0 at $t = 9000$, $\lambda = 8000$, where the tail is $2.9 \times 10^{-8}$).
   This also changes the 1-df QF intervals of `lm`/`glm` slightly, toward
   the exact value.
 - Unit tests (`tests/testthat/test-resi-mixed-ci.R`): CR2 vs clubSandwich
@@ -353,10 +435,11 @@ above is reused unchanged:
 
 - $X$ from `model.matrix(terms(formula(fit)), getData(fit), contrasts = fit$contrasts)`,
   $y$ from `getResponse()`.
-- For each grouping level $k$, $Z_k$ is the random-effects model matrix of
-  the `pdMat` crossed with the group indicators, and $\Lambda_k$ is the
-  lower Cholesky factor of the relative covariance `as.matrix(pd)`
-  ($= \Sigma_k / \sigma^2$). `reStruct` is stored innermost first while
+- For each grouping level $\ell$, $Z_\ell$ is the random-effects model
+  matrix of the `pdMat` crossed with the group indicators. $\Lambda_\ell$
+  repeats the lower Cholesky factor of the relative covariance
+  `as.matrix(pd)` ($=\Sigma_\ell/\sigma^2$) for each group at that level.
+  `reStruct` is stored innermost first while
   `getGroups()` is outermost first, so levels are matched by name.
 - $\theta$ (the free elements of $\Lambda$) follows the `pdMat` class:
   the lower triangle for `pdSymm`/`pdLogChol`, the diagonal for `pdDiag`,
@@ -373,28 +456,567 @@ matches `clubSandwich::vcovCR(type = "CR2")` to about $10^{-13}$. In the
 egsingle coverage simulation, lme and lmer are fitted to every replicate
 and give the same coverage (`calibration_report.Rmd`).
 
-## Questions for review
+## GAM/bam confidence intervals {#gam-ci}
 
-Simon's responses are recorded under each question.
+*Implementation status (2026-11-23):* `resi.gam()` is a prototype using
+signed coefficient intervals and QF-inverted term intervals. `bam` inherits
+the `gam` method. This section describes the code currently in
+`../RESI/R/resi_pe_gam.R`, not a completed coverage justification.
+The point-estimator background and calibration are in
+[the GAM note](resi_gam.html).
 
-1. **Design term (b).** Include it (population of schools; needed to cover
-   $S_m$/$S_{\text{Lyu}}$ in the plasmode) or provide conditional-on-design
-   intervals? Default proposal: include, with an option to drop.
-   *Decision: include (approved).*
-2. **Model-based $\psi$ term** via numerical (RE)ML Hessian: acceptable?
-   *Decision: approved.*
-3. **Robust version:** drop the $\psi$ term by the stationarity argument, and
-   use unadjusted $\hat U_s$ for term (c) while $\hat\Sigma_{\beta,k}$ uses
-   CR2: acceptable?
-   *Decision: tentatively approved; Simon to review the derivation more closely.*
-4. **Quantiles:** keep standard normal / $\chi^2$ references as in the
-   manuscript, or offer $t_{g-1}$ (or a Satterthwaite df) for small $g$?
-   *Decision: model-based intervals keep normal / $\chi^2$ references (the
-   intercept under-coverage at $g=15$ comes from skewness and SE
-   under-estimation, not the quantile). For CR2, $t_{g-1}$ / $F(\cdot, g-1)$
-   is adopted automatically (approved: "do option 1 if it does not lose
-   significant precision"; Gauss–Laguerre quadrature keeps it accurate and
-   fast).*
-5. **`lme` (nlme) objects:** resolved. Simon asked for lme intervals, and
-   they are implemented for fits without variance/correlation structures
-   (previous section).
+### Population target and the original noncentrality definition
+
+For the Gaussian calibration, fix a spline model space, including basis
+type, dimension $k$, knots and identifiability constraints. Write $z$ for
+the raw predictors, $m_0(z)=E[y\mid z]$, and $x=x(z)$ for the full model
+column vector. Define
+$$
+b = \arg\min_\vartheta E[(m_0(z)-x^\top\vartheta)^2], \qquad
+e = y-x^\top b, \qquad M=E[xx^\top].
+$$
+For an identifiable coefficient block $j$, the agreed target is
+$$
+S_j^2=b_j^\top\Sigma_{jj}^{-1}b_j,
+\qquad
+\Sigma =
+\begin{cases}
+E[e^2]M^{-1}, & \text{model-based working covariance},\\
+M^{-1}B M^{-1},\quad B=E[xx^\top e^2], & \text{robust covariance}.
+\end{cases}
+$$
+Here $\Sigma$ is a **per-observation asymptotic covariance**, not the
+finite-sample covariance of $\hat b$. The model-based version is a working
+target under misspecification; the robust version uses the actual residual
+second moment. Both use the full model's covariance block, so the term is
+evaluated net of the other fitted terms. These are T2($k$), rather than a
+basis-free target for the original regression function.
+
+If $\sqrt n(\hat b_j-b_j)$ is approximated by a centered normal with
+covariance $\Sigma_{jj}$ and the Wald standardization is treated as known,
+the reference statistic is
+$$
+T_j=n\hat b_j^\top\Sigma_{jj}^{-1}\hat b_j
+\ \dot\sim\ \chi^2_{p_j}(nS_j^2).
+$$
+This gives the original RESI connection: the noncentrality is $nS_j^2$.
+It is a reference approximation, not an assertion that plugging in a
+random covariance leaves the finite-sample distribution unchanged.
+
+An invertible reparameterization within the same term,
+$b_j^*=Cb_j$, $\Sigma_{jj}^*=C\Sigma_{jj}C^\top$, leaves $S_j$ unchanged.
+Changing the model space, $k$, or knots can change the projection and hence
+the target. Mixing columns across different terms changes which hypothesis
+is being tested and is not this invariance.
+
+In full-rank coordinates $R_j=\Sigma_{jj}^{-1/2}b_j$. For a single
+parametric coefficient $R_j$ is the signed target; an ANOVA row targets
+its magnitude.
+
+### From the fitted statistic to a QF contrast
+
+Let $\hat V$ be the covariance returned by `vcovfunc` for the fitted
+coefficient vector. The default is `stats::vcov(fit)` (mgcv's `Vp`).
+The optional mgcv sandwich is supplied through, for example,
+`function(object) stats::vcov(object, sandwich = TRUE)`.
+The same selected matrix is used for the point statistics and CIs.
+`Vp` is a Bayesian/posterior coefficient covariance incorporating the
+smoothing-prior bias contribution; it is not automatically the repeated-
+sampling covariance of the penalized estimator.
+
+For each term the code constructs $A_j$ such that
+$$
+T_{\mathrm{obs},j}=\|A_j\hat b_j\|^2,\qquad
+\hat R_j=\frac{A_j\hat b_j}{\sqrt n},\qquad
+\widetilde S_j=\|\hat R_j\|.
+$$
+It passes the shared interval helper
+$$
+\boxed{\hat\Sigma_{R,j}=A_j\hat V_{jj}A_j^\top},\qquad
+\widehat{\operatorname{Var}}_{\mathrm{frozen}}(\hat R_j)
+=\hat\Sigma_{R,j}/n.
+$$
+There is **no additional factor of $n$** in $\hat\Sigma_{R,j}$:
+$A_j$ already contains a finite-sample inverse-standard-error
+transformation. This variance calculation freezes $A_j$ and $\hat V$.
+It does not differentiate their dependence on the data.
+
+For an ordinary multi-df parametric term, if
+$\hat V_{jj}=U D U^\top$, the retained estimable directions use
+$A_j=D^{-1/2}U^\top$. Thus $\hat\Sigma_{R,j}=I$ and
+$T_{\mathrm{obs},j}=\hat b_j^\top\hat V_{jj}^{-}\hat b_j$.
+Numerically nonestimable eigen-directions are omitted.
+
+For an estimated scale let $d=n-\sum\mathrm{edf}$ be mgcv's residual df;
+otherwise set $d=\infty$. mgcv reports $F_j=T_{\mathrm{obs},j}/r_j$ when
+the scale is estimated (for a parametric term, $r_j$ is its test df).
+The displayed ANOVA point estimate is
+$$
+\hat S_j=
+\begin{cases}
+\sqrt{\max\{0,[T_{\mathrm{obs},j}(d-2)/d-r_j]/n\}},
+ & d<\infty,\\
+\sqrt{\max\{0,(T_{\mathrm{obs},j}-r_j)/n\}},
+ & d=\infty,
+\end{cases}
+$$
+using `f2S` or `chisq2S`. The QF CI inverts the **raw** statistic
+$T_{\mathrm{obs},j}$, not the bias-corrected point estimate.
+
+### Smooth terms and fractional `Ref.df`
+
+The smooth transform reproduces the statistic returned by
+`mgcv:::testStat`, using the term's columns from the fitted model's QR
+factor (`model$R`), or the model matrix if that factor is unavailable.
+Write these columns as $X_j=QH$ and decompose
+$$
+H\hat V_{jj}H^\top=U\,\operatorname{diag}(\rho_1,\ldots,\rho_{p_j})\,U^\top,
+\qquad \rho_1\ge\cdots\ge\rho_{p_j}.
+$$
+The code adopts mgcv's eigenvector sign convention (first entry
+nonnegative), which matters for the fractional-rank cross term below.
+Let $r_j=$ `Ref.df`, $r_0=\lfloor r_j\rfloor$ and $\nu=r_j-r_0$.
+Here $p_j$ is the term's coefficient dimension after constraints, not
+the smoothing basis parameter $k$.
+
+For integer $r_j=r_0$, the retained transform is
+$$
+A_j=\operatorname{diag}(\rho_1^{-1/2},\ldots,\rho_{r_0}^{-1/2})
+U_{1:r_0}^\top H.
+$$
+For $0<\nu<1$ and $r_0\ge1$, retain $r_0+1$ directions. The first
+$r_0-1$ have the usual inverse-square-root weights. For the last two set
+$$
+B_\nu=
+\begin{pmatrix}
+1 & \sqrt{\nu(1-\nu)/2}\\
+\sqrt{\nu(1-\nu)/2} & \nu
+\end{pmatrix},\qquad
+D_*=\operatorname{diag}(\rho_{r_0},\rho_{r_0+1}),\qquad
+C_*=D_*^{-1/2}B_\nu D_*^{-1/2}.
+$$
+Using the symmetric matrix square root,
+$$
+A_j=
+\operatorname{blockdiag}\left(
+\rho_1^{-1/2},\ldots,\rho_{r_0-1}^{-1/2},C_*^{1/2}
+\right)U_{1:r_0+1}^\top H.
+$$
+The two non-unit eigenweights of $A_j\hat V_{jj}A_j^\top$ are
+$$
+\omega_\pm=
+\frac{1+\nu\ \pm\sqrt{(1+\nu)(1-\nu)}}{2}.
+$$
+Consequently its trace is $(r_0-1)+\omega_++\omega_-=r_j$,
+although its dimension is $r_0+1$. The implementation therefore passes
+`m1 = tr(Sigma_R)`, not the number of rows of $A_j$, to the shared helper's
+search and boundary calculations. Numerical rank deficiency can reduce
+the retained rank; the transform uses the estimable directions.
+
+Matching this transform reproduces mgcv's **reported statistic**, but not
+necessarily its reported p-value. For fractional rank mgcv averages tail
+probabilities for two sign-related quadratic forms. The current RESI CI
+inverts the single reported quadratic form, not that averaged p-value.
+Nor is the fractional-weight distribution exactly $\chi^2_{r_j}$ merely
+because its mean equals $r_j$.
+
+### Distribution used for QF inversion
+
+**The QF is an asymptotic approximation, not a distribution derived
+from the GAM's REML random-effects representation.** Start with a
+first-order normal approximation to the standardized estimator,
+$\sqrt n\,(\hat R_j-R_j)$, in coordinates where it targets $R_j$.
+Adding the candidate mean and taking the squared Euclidean norm gives
+the QF below. For the current truncated GAM method, identifying its
+mean with T2($k$) and replacing the standardized estimator's covariance
+by the frozen contrast covariance are additional approximations.
+
+Diagonalize $\hat\Sigma_{R,j}=P\operatorname{diag}(\omega_h)P^\top$ and
+estimate the signal direction by
+$$
+v=P^\top\hat R_j/\widetilde S_j
+$$
+when $\widetilde S_j>0$. For a candidate effect magnitude $u\ge0$, the
+Gaussian QF reference law is
+$$
+Q_u=\sum_h\omega_h(Z_h+\delta_h(u))^2,\qquad
+\delta_h(u)=\frac{\sqrt n\,u\,v_h}{\sqrt{\omega_h}},
+\qquad Z_h\stackrel{\mathrm{iid}}{\sim}N(0,1).
+$$
+Thus $\sum_h\omega_h\delta_h(u)^2=nu^2$ for a unit $v$. When the weights are all
+one does this reduce to a single noncentral $\chi^2$ with
+noncentrality $nu^2$. Unequal weights give a generalized QF.
+The direction $v$ is plugged in, not profiled over; it can be poorly
+identified near a null effect.
+
+When scale is estimated, the **current package prototype** replaces
+only the noise by a multivariate $t$ reference (the coordinates share a
+denominator). It borrows this finite-df heuristic from the mixed-model
+implementation; it is not required for the asymptotic QF:
+$$
+Q_{u,d}=\sum_h\omega_h
+\left(Z_h\sqrt{d/W}+\delta_h(u)\right)^2,
+\qquad W\sim\chi^2_d,\quad W\perp Z.
+$$
+Conditional on $W=w$,
+$$
+\Pr(Q_{u,d}\ge T_{\mathrm{obs},j}\mid W=w)
+=\Pr\left(Q_{u\sqrt{w/d}}\ge T_{\mathrm{obs},j}w/d\right).
+$$
+The code averages this probability with a 20-node generalized
+Gauss--Laguerre rule. For unit weights the null statistic divided by its
+dimension has an $F$ reference; fractional weights give a weighted
+mixture over the same common denominator, not an exact $F(r_j,d)$ law.
+
+Let $p_{\mathrm{tail}}(u)=\Pr(Q_u\ge T_{\mathrm{obs},j})$, or the corresponding
+finite-$d$ probability. The nominal equal-tail bounds solve
+$$
+p_{\mathrm{tail}}(L_{\mathrm{CI}})=\alpha/2,\qquad
+p_{\mathrm{tail}}(U_{\mathrm{CI}})=1-\alpha/2.
+$$
+If $p_{\mathrm{tail}}(0)\ge\alpha/2$, the lower bound is zero. The helper uses Imhof
+integration for multidimensional QFs and root finding for the bounds.
+For a one-dimensional QF its stable tail formula is
+$$
+\Phi\left(\delta_1(u)-\sqrt{t/\omega_1}\right)
++\Phi\left(-\delta_1(u)-\sqrt{t/\omega_1}\right).
+$$
+
+When the strict upper inversion is empty near the null, or an upper
+search fails, the implemented fallback is
+$$
+U_0=
+\begin{cases}
+\sqrt{r_{\mathrm{eff}}Q_{F(r_{\mathrm{eff}},d)}(1-\alpha)/n},
+ & d<\infty,\\
+\sqrt{Q_{\chi^2_{r_{\mathrm{eff}}}}(1-\alpha)/n},
+ & d=\infty,
+\end{cases}
+\qquad r_{\mathrm{eff}}=\operatorname{tr}(\hat\Sigma_{R,j}).
+$$
+For fractional weights this is a trace-df approximation, **not** the exact
+weighted-QF quantile. Failed lower root searches return zero with a warning.
+These boundary/search conventions describe the implementation; they do not
+constitute a separate guarantee of nominal coverage.
+
+### Signed coefficient intervals
+
+For a coefficient $a$, the CI center is the raw standardized estimate
+$$
+\widetilde R_a=\frac{\hat b_a}{\sqrt{n\hat V_{aa}}}.
+$$
+The code supplies $\hat\Sigma_R=1$ to the signed normal helper, giving
+$$
+\left[
+\widetilde R_a-\frac{t_{d,1-\alpha/2}}{\sqrt n},
+\ \widetilde R_a+\frac{t_{d,1-\alpha/2}}{\sqrt n}
+\right],
+$$
+with $t_{\infty,p}=z_p$. This center need not equal the bias-corrected
+`t2S` value displayed in the coefficient table. Selecting `ci.method =
+"qf"` therefore selects QF intervals for the **ANOVA terms**, not a
+different inversion for the signed coefficient rows.
+
+### What is, and is not, propagated
+
+The mixed-model procedure above estimates the sampling covariance of the
+**standardized estimator**, including changes in the design information,
+covariance normalization, and model-based variance components. In contrast,
+the GAM prototype includes only
+$A_j\hat V_{jj}A_j^\top/n$, holding the fitted transform fixed. It does
+not separately propagate:
+
+- smoothing-parameter estimation and the resulting changes in $\hat b$,
+  $\hat V$, the retained directions, or `Ref.df`;
+- residual-scale, covariance/bread, or sandwich-meat estimation through
+  the standardization;
+- random-design changes in the population projection's normalization;
+- estimation of the noncentrality direction used in the QF inversion.
+
+The finite-$d$ reference thickens the noise tails but does not replace
+these missing derivatives. In particular, it leaves the signal unscaled.
+The mixed-model rationale for that choice was to avoid double counting
+uncertainty already in $\hat\Sigma_R$; that rationale cannot simply be
+transferred to a GAM contrast where such uncertainty was not propagated.
+For a simple Gaussian coefficient standardized by an estimated residual
+SD, scale estimation alone can contribute a signal-dependent
+$R_a^2/2$ to the asymptotic variance, beyond the frozen variance of one.
+No correction for that term is currently added to this GAM implementation.
+
+At finite $n$, the norm of the mean transformed penalized coefficients
+need not equal T2($k$): shrinkage and rank truncation can change the
+quantity being inverted. Relating it to T2($k$) requires the relevant
+covariance and retained-direction limits (or that discarded directions
+have zero population signal). Point-estimator calibration is evidence
+for that limiting target, not a finite-sample CI theorem.
+
+The next sections derive a fixed-basis influence function and identify
+the additional derivatives for a REML fit. Substituting mgcv's `Vc`
+(`unconditional = TRUE`) changes the coefficient covariance but does not
+by itself propagate its effect on the RESI standardization.
+
+### Checks and scope of the package prototype
+
+Unit tests check that the smooth transform reproduces the reported mgcv
+statistic and that its covariance trace agrees with fractional `Ref.df`,
+as well as coefficient/term output, multi-df parametric terms, a known-scale
+fit, and a custom covariance.
+
+The 100-replicate base pilot used $n=200,1000$, $k=5$, `gam`/`bam`, and
+model-based/sandwich covariances, with no fit/CI failures. Smooth `x1`
+coverage was 0.83--0.87 at $n=200$ and 0.90--0.92 at $n=1000$; `x2`
+coverage was 0.90--0.95. This run preceded the trace-df bookkeeping
+refinement. It is diagnostic evidence of possible undercoverage, not
+validation of the latest code. It does not identify which omitted source
+of uncertainty is responsible.
+
+The driver is `../tests/run_gam_ci_coverage.R`, with shared DGP and T2($k$)
+truths in `../tests/gam_calibration_lib.R`. The pilot is saved locally as
+`../gamCalibrationSim/gam_ci_coverage_pilot_pre_trace.rds` (generated
+simulation outputs are ignored by Git).
+
+Smooths without an unpenalized null space (`bs = "re"`, shrinkage bases,
+`select = TRUE`) return `NA` with a warning because their mgcv tests do
+not use this Wald construction. There is no overall-model interval.
+`ci.method = "none"` returns point estimates only. Gaussian, nondiscrete
+fits are the initial coverage scope; a binomial smoke test does not
+validate other families, and discrete `bam` remains unevaluated.
+
+### Fixed-basis uncertainty propagation {#gam-propagation}
+
+For Gaussian identity-link fits, first use the **unpenalized projection
+on the calibrated fixed basis** as a benchmark. It directly targets
+T2($k$) without requiring an approximation to the sampling law of the
+tuning parameters. This keeps the basis, term definitions, covariance
+targets, and $n$ normalization. It does not keep the finite-sample
+penalized point statistic.
+
+Differentiate the coefficient estimating equation $E[xe]=0$ and the
+sample moments in the direction of observation $i$ (upweight that
+observation and downweight the original law). This gives
+$$
+\dot b_i=M^{-1}x_i e_i,\qquad
+\dot M_i=x_i x_i^\top-M,\qquad
+\dot\sigma_i^2=e_i^2-\sigma^2.
+$$
+The term from differentiating $e^2$ in $\sigma^2=E[e^2]$ vanishes because
+$E[xe]=0$. It does **not** generally vanish in the robust meat:
+$$
+\dot B_i=x_i x_i^\top e_i^2-B-2E[xx^\top e(x^\top\dot b_i)].
+$$
+Thus the model-based and robust standardizations, respectively, use
+$$
+\begin{aligned}
+\dot\Sigma_i^{\mathrm{model}}
+ &=\dot\sigma_i^2 M^{-1}-\sigma^2 M^{-1}\dot M_i M^{-1},\\
+\dot\Sigma_i^{\mathrm{robust}}
+ &=-M^{-1}\dot M_i\Sigma-\Sigma\dot M_i M^{-1}
+   +M^{-1}\dot B_i M^{-1}.
+\end{aligned}
+$$
+For a term $j$ set $C_j=\Sigma_{jj}^{1/2}$ and solve for $D_{j,i}$:
+$$
+C_j D_{j,i}+D_{j,i}C_j=(\dot\Sigma_i)_{jj},\qquad
+\dot R_{j,i}=C_j^{-1}\bigl[(\dot b_i)_j-D_{j,i}R_j\bigr].
+$$
+This is the same square-root derivative as for mixed models. Use the
+sample covariance of the fitted $\dot R_{j,i}$ as $\hat\Sigma_{R,j}$,
+and hence $\hat\Sigma_{R,j}/n$ as the variance of $\hat R_j$.
+The outcome, design, scale and (for the sandwich) meat contributions
+are summed **within each observation** before computing the covariance.
+This keeps their cross-covariances. Even for a model-based T2($k$)
+standardization the uncertainty of its estimate is empirical, not
+forced to be the identity under heteroskedasticity.
+
+With independent rows, fixed dimension, nonsingular moment matrices
+and sufficient moments, the multivariate CLT and delta method give
+$$
+\sqrt n(\hat R_j-R_j)
+ \ \overset{d}{\longrightarrow}\ N\bigl(0,\operatorname{Var}(\dot R_{j,i})\bigr).
+$$
+For signed effects this gives a scalar normal interval. For unsigned
+effects it gives a Gaussian QF by squaring the norm of the shifted
+normal vector, without differentiating that norm at zero. The
+experiment uses $d=\infty$ even with an estimated scale: the scale
+contribution is already in $\dot R_{j,i}$. With a general propagated
+covariance the shared helper's null boundary fallback still uses the
+term dimension $p_j$ as its working chi-square df; this fallback is
+not the exact null quantile for arbitrary eigenweights.
+
+### Extension to REML-estimated penalties
+
+The analogous step for a penalized Gaussian fit is to differentiate
+the **whole standardized effect**, including both the coefficients
+and the covariance used to standardize them. For an unweighted fixed
+design matrix with separately estimated penalties, write
+$$
+K_\lambda=\sum_{\ell=1}^{q_\lambda}\lambda_\ell K_\ell,\quad
+G_\lambda=X^\top X+K_\lambda,\quad
+b_\lambda=G_\lambda^{-1}X^\top y,\quad
+\Omega_\lambda=n\sigma^2G_\lambda^{-1}.
+$$
+Here $\Omega_\lambda$ is the model-based per-unit `Vp` analogue, not
+the frequentist covariance of $b_\lambda$. Holding the data and
+residual scale fixed, with $\kappa_\ell=\log\lambda_\ell$,
+$$
+\frac{\partial b_\lambda}{\partial\kappa_\ell}
+=-G_\lambda^{-1}\lambda_\ell K_\ell b_\lambda,\qquad
+\frac{\partial\Omega_\lambda}{\partial\kappa_\ell}
+=-n\sigma^2G_\lambda^{-1}\lambda_\ell K_\ell G_\lambda^{-1}.
+$$
+At fixed penalties, $\partial\Omega_\lambda/\partial\log\sigma^2
+=\Omega_\lambda$. These derivatives feed the square-root derivative
+above for $R^{\mathrm{full}}_{\lambda,j}
+=(\Omega_\lambda)_{jj}^{-1/2}(b_\lambda)_j$ in fixed term coordinates.
+The coefficient and covariance derivatives agreed with centered finite
+differences from Gaussian `mgcv` fixed-penalty refits at held scale.
+Using a sandwich standardization would also require differentiating its
+bread, residual and penalty-bias terms. To preserve the **reported**
+mgcv statistic rather than use this full-rank alternative, the
+data-dependent retained subspace and fractional-rank weights also
+have to be accounted for. When rank changes or eigenvalues tie a
+single local derivative may not be reliable.
+
+The REML link is in the **variance propagation, not the QF reference**.
+For an interior optimum with nonsingular Hessian, let
+$\eta=(\kappa_1,\ldots,\kappa_{q_\lambda},\log\sigma^2)$ and let
+$\mathcal D(\eta;\mathbb P_n)$ be the negative restricted log
+likelihood. Differentiating the REML score equations gives
+$$
+d\hat\eta=-H_\eta^{-1}\,d_{\mathbb P}\nabla_\eta\mathcal D,\qquad
+H_\eta=\nabla_\eta^2\mathcal D(\hat\eta;\mathbb P_n).
+$$
+The total perturbation of the standardized effect adds its
+fixed-$\eta$ data perturbation and its derivative in $\eta$ times
+$d\hat\eta$. A Hessian covariance alone, added as an independent term,
+requires a likelihood and a justification for dropping cross terms.
+That is not automatic when the smooth is a fixed signal, the working
+noise is misspecified, or the same data set determines the penalty
+and the normalization. Full REML refits under pairs resampling would
+give a useful independent check of the joint perturbation.
+
+Next, check the REML score perturbation and joint covariance against
+refits, including the weak curve and nearly unpenalized linear effects.
+An interior Hessian expansion is not a justification near a zero
+smooth variance (very large penalty). Also, improving variance
+estimation does not remove shrinkage bias or restore a discarded
+population direction. Consistency alone does not ensure CI coverage:
+the bias relative to T2($k$) must also be small compared with the
+interval width, or explicitly addressed. No REML propagation method
+has been adopted in the package.
+
+### Primary evaluation: insurance pairs-resampling plasmode {#gam-insurance-propagation}
+
+The [simulation driver](../tests/run_gam_ci_propagation.R) defaults to
+sampling outcome and covariate rows **together, with replacement** from
+the $N_{\mathrm{pop}}=1338$ insurance records, following the linear-model
+plasmode. It uses the same formula as the earlier GAM point calibration
+(main effects of age and BMI, differences in those smooths by smoking
+status, and the same parametric terms). The cubic spline knots come
+from the full data and are held fixed. An independent uniform noise
+variable is added in each draw to provide an exactly null smooth, `s(z)`.
+The targets are the model-based and sandwich T2($k$) values of the
+unpenalized **full-data** projection at those knots. This is inference for
+the fixed-basis projection in the empirical population; the bootstrap
+does not treat the original insurance sample's projection as a known
+effect in the wider population.
+
+The pilot used $k=10$, $n=500,1000$ and 100 draws per sample size. Each
+draw supplies three comparisons against the same target of each
+standardization:
+
+1. **Penalized, frozen:** REML estimate and current mgcv Wald transform,
+   with covariance held fixed.
+2. **Unpenalized, frozen:** full-rank projection estimate on the same
+   basis, with identity contrast covariance.
+3. **Unpenalized, propagated:** same projection estimate as 2, with
+   the full covariance of the standardized effect estimated above.
+
+All three use the Gaussian reference (the penalized column does not
+include the package prototype's $t$ mixture). Selected nominal 95%
+ANOVA CI coverages at $n=1000$:
+
+| Standardization and term | Penalized, frozen | Unpenalized, frozen | Unpenalized, propagated |
+|---|---:|---:|---:|
+| Model-based, `s(age)` | 0.34 | 0.34 | 0.90 |
+| Sandwich, `s(age)` | 0.36 | 0.36 | 0.92 |
+| Model-based, `smoker` | 0.37 | 0.33 | 0.86 |
+| Sandwich, `smoker` | 0.15 | 0.26 | 0.89 |
+| Sandwich, `s(age):smokeryes` | 0.43 | 0.54 | 0.90 |
+| Sandwich, `s(bmi):smokeryes` | 0.37 | 0.58 | 0.92 |
+| Model-based, null `s(z)` | 0.97 | 0.97 | 0.99 |
+| Sandwich, null `s(z)` | 0.97 | 0.94 | 0.92 |
+
+Holding the point estimator fixed (last two columns), propagation
+increased the mean width of the `s(age)` interval from 0.124 to 0.460
+(model-based) and from 0.124 to 0.487 (sandwich). This is a material
+change in sampling uncertainty, not a change to the RESI scaling.
+The penalized *model-based* `s(age)` and `smoker` estimates had mean
+biases of about $+0.006$ and $-0.003$ at $n=1000$ (targets 1.380 and 1.626),
+despite low coverage. The penalized *sandwich* `smoker` estimate also
+had negative bias (about $-0.136$ at a target of 2.528), so variance
+correction alone may not suffice. The propagated `smoker` CI still
+undercovered. These are first results from 200 data sets, with no
+fit/interval errors. Neither the unpenalized benchmark nor an
+improvement in average coverage validates the full penalized method.
+
+The saved result (`../gamCalibrationSim/gam_ci_propagation_insurance.rds`)
+includes full-data targets, replicate bounds, bias, widths and tail
+misses. Reproduce the pairs study from the project root:
+
+```sh
+Rscript -e 'pkgload::load_all("RESI", quiet = TRUE); source("tests/run_gam_ci_propagation.R"); run_gam_ci_propagation()'
+```
+
+### Supporting Gaussian diagnostics {#gam-propagation-pilot}
+
+The same driver also uses the established base, step, weak-curve and
+heteroskedastic Gaussian DGPs, with cubic regression spline knots fixed
+at $k=5$ equally spaced points on $[0,1]$ in calibration and fitting.
+It uses 100 replicates per scenario and sample size ($n=200,1000$)
+and the same three interval methods. The heteroskedastic scenario
+adds sandwich standardization; otherwise these checks use the
+model-based standardization. Selected nominal 95% ANOVA CI coverages:
+
+| Scenario, covariance and term | $n$ | Penalized, frozen | Unpenalized, frozen | Unpenalized, propagated |
+|---|---:|---:|---:|---:|
+| Base, model-based, nonlinear `x1` | 200 | 0.89 | 0.90 | 0.94 |
+| Base, model-based, nonlinear `x1` | 1000 | 0.93 | 0.93 | 0.95 |
+| Weak curve, model-based, nonlinear `x1` | 200 | 0.87 | 0.89 | 0.94 |
+| Weak curve, model-based, weak `x2` | 1000 | 0.95 | 0.97 | 0.97 |
+| Step, model-based, `x1` | 1000 | 0.91 | 0.90 | 0.94 |
+| Heteroskedastic, sandwich, nonlinear `x1` | 1000 | 0.83 | 0.85 | 0.94 |
+| Heteroskedastic, model-based, parametric `w` | 1000 | 0.88 | 0.87 | 0.94 |
+
+Across all ten sample-size/scenario/covariance cells, coverage for
+`x1` ranged from 0.83--0.95 (penalized frozen), 0.85--0.93 (unpenalized
+frozen), and 0.93--0.97 (unpenalized propagated). With the same
+unpenalized point estimator, its mean CI width for `x1` increased by
+about 3--27%; the larger effect was in the heteroskedastic case.
+Coverage varies by term: for example, the propagated interval still
+only covered the robust ANOVA `w` target 0.90--0.91 in the
+heteroskedastic scenario. The null term intervals tend to be
+conservative with the nonnegative lower endpoint.
+Monte Carlo standard errors are about 0.02 at 95% coverage and
+0.04 at 85% coverage; small differences are not conclusive.
+No fit/interval errors occurred in these 800 data sets. The paired
+comparison supports propagation for the unpenalized projection; it
+does not validate REML propagation or justify replacing the displayed
+penalized point estimates.
+
+Per-replicate bounds, tail misses, widths and coverage are saved in
+`../gamCalibrationSim/gam_ci_propagation.rds` (generated locally).
+Use `run_gam_ci_propagation("gaussian")` in the command above to
+reproduce the diagnostics.
+
+## Remaining mixed-model review {#remaining-review}
+
+The design term, model-based numerical Hessian, automatic CR2 $t$
+reference and supported `lme` extension are settled. The one remaining
+review item is the [robust CR2 derivation](#robust-cr2-clustered-at-school-covariance):
+the influence approximation uses unadjusted GLS scores for the meat
+perturbation while the point standardization uses CR2. It also drops
+the derivative in $\psi$ using stationarity under a correctly specified
+working covariance; under misspecification, that cancellation is not
+guaranteed. This is separate from the implementation inventory in
+[section 0.10](#implementation-provisional-pending-review).

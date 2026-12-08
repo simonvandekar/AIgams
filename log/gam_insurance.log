@@ -1,0 +1,5 @@
+n = 200: 500 replicates (0 failed), 0.4 min
+n = 500: 500 replicates (0 failed), 0.6 min
+n = 1000: 500 replicates (0 failed), 0.9 min
+n = 2000: 500 replicates (0 failed), 1.5 min
+n = 5000: 500 replicates (0 failed), 5.0 min

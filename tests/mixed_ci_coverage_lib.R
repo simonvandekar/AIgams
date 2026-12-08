@@ -60,7 +60,7 @@ make_ci_rep <- function(formula, school, child, lme = FALSE, cr2_t = FALSE) {
       # Embed the data in the call so nlme::getData() can recover it later.
       fit_lme <- do.call(nlme::lme, list(fixed = fixed, random = random, data = design,
                                          method = "REML"))
-      ci_table(fit_lme, school, "lme")
+      ci_table(fit_lme, school, "lme", cr2_t)
     }, error = function(e) paste("lme:", conditionMessage(e)))
     if (is.character(lmer_tab)) return(lmer_tab)
     if (is.character(lme_tab)) {

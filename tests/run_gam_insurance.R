@@ -33,28 +33,14 @@ suppressMessages({
   library(parallel)
 })
 
-pop <- RESI::insurance
-pop$smoker <- ordered(pop$smoker, levels = c(0, 1), labels = c("no", "yes"))
-pop$sex <- factor(pop$sex)
-pop$region <- factor(pop$region)
+source("tests/gam_insurance_lib.R")
+pop <- insurance_population()
 N <- nrow(pop)
-
-gam_formula <- function(k, fx = FALSE, null_term = TRUE) {
-  sm <- function(v, by = NULL) sprintf("s(%s%s, bs = \"cr\", k = %d, fx = %s)", v,
-                                       if (is.null(by)) "" else paste0(", by = ", by), k, fx)
-  rhs <- c("smoker + sex + region + children", sm("age"), sm("bmi"),
-           sm("age", "smoker"), sm("bmi", "smoker"), if (null_term) sm("z"))
-  as.formula(paste("log10(charges) ~", paste(rhs, collapse = " + ")))
-}
-
-fixed_knots <- function(k) {
-  list(age = place.knots(unique(pop$age), k), bmi = place.knots(unique(pop$bmi), k),
-       z = seq(0, 1, length.out = k))
-}
 
 # Full-data targets for basis size k.
 truths <- function(k) {
-  b <- gam(gam_formula(k, fx = TRUE, null_term = FALSE), data = pop, knots = fixed_knots(k))
+  b <- gam(insurance_gam_formula(k, fx = TRUE, null_term = FALSE), data = pop,
+           knots = insurance_gam_knots(pop, k))
   X <- model.matrix(b)
   beta <- coef(b)
   sigma2 <- mean(residuals(b)^2)
@@ -76,7 +62,8 @@ truths <- function(k) {
 }
 
 fit_stats <- function(d, k, fx) {
-  b <- gam(gam_formula(k, fx), data = d, method = "REML", knots = fixed_knots(k))
+  b <- gam(insurance_gam_formula(k, fx), data = d, method = "REML",
+           knots = insurance_gam_knots(pop, k))
   r <- resi_pe(b)
   an <- r$anova
   ct <- r$coefficients
@@ -88,8 +75,7 @@ fit_stats <- function(d, k, fx) {
 
 one_rep <- function(r, n, ks, seed) {
   set.seed(seed + 1e5 * match(n, n_grid) + r)
-  d <- pop[sample(N, n, replace = TRUE), ]
-  d$z <- runif(n)
+  d <- sample_insurance_gam(pop, n)
   out <- list()
   for (k in ks) for (fx in c(FALSE, TRUE)) {
     res <- tryCatch(fit_stats(d, k, fx), error = function(e) NULL)

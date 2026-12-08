@@ -136,22 +136,23 @@ RESI for other (possibly misspecified) models. A basis-free target T1 would
 need a nonparametric approach ($k$ growing with $n$) and is deferred.*
 
 **Link to the original RESI.** For a block of $d$ coefficients with
-asymptotic covariance $\Sigma_j$ of $\sqrt n(\hateta_j - eta_j)$, the Wald
+asymptotic covariance $\Sigma_j$ of $\sqrt n(\hat\beta_j - \beta_j)$, the Wald
 statistic is approximately $\chi^2_d(\lambda)$ with
-$\lambda = neta_j^	op\Sigma_j^{-1}eta_j$, and $S_j^2 = \lambda/n$. Since
-$E[T] pprox d + nS_j^2$, the estimator is $\hat S^2 = (T - d)/n$. For a
+$\lambda = n\beta_j^\top\Sigma_j^{-1}\beta_j$, and $S_j^2 = \lambda/n$. Since
+$E[T] \approx d + nS_j^2$, the estimator is $\hat S^2 = (T - d)/n$. For a
 smooth, the coefficients are those of the term's basis, and the quadratic
-form does not depend on how the basis is parameterized (it is invariant to
-$eta_j 	o Aeta_j$), so $S_j$ is a property of the fitted function.
+form does not depend on how that fixed model space is parameterized (it is
+invariant to $\beta_j \to A\beta_j$ and the corresponding covariance
+transformation), so $S_j$ is a property of the projected function.
 
 **Definition.** Fix the bases (type, $k$, knots). Let $b$ be the coefficients
 of the population least-squares projection of $m(x) = E[y \mid x]$ onto the
-model's columns $X$, $e = y - X^	op b$ the working residual, and
-$A = E[XX^	op]$. Then $S_j^2 = b_j^	op[V_{jj}]^{-1}b_j$ with
+model's columns $X$, $e = y - X^\top b$ the working residual, and
+$A = E[XX^\top]$. Then $S_j^2 = b_j^\top[V_{jj}]^{-1}b_j$ with
 
 - **parametric** (homoskedastic working model, the limit of `Vp`):
-  $V = \sigma_k^2A^{-1}$, $\sigma_k^2 = E[e^2] = E[\operatorname{var}(y\mid x)] + E[(m - X^	op b)^2]$;
-- **robust** (the limit of the sandwich): $V = A^{-1}E[XX^	op e^2]A^{-1}$.
+  $V = \sigma_k^2A^{-1}$, $\sigma_k^2 = E[e^2] = E[\operatorname{var}(y\mid x)] + E[(m - X^\top b)^2]$;
+- **robust** (the limit of the sandwich): $V = A^{-1}E[XX^\top e^2]A^{-1}$.
 
 Under a homoskedastic model with no truncation error, both reduce to the
 variance explained by term $j$ beyond the other terms,
@@ -160,11 +161,11 @@ Truncation error enters both the numerator (the projection replaces $f_j$)
 and the denominator (it inflates $\sigma_k^2$, and makes $e$ heteroskedastic,
 so the two versions differ).
 
-**Consistency.** With $k$ fixed and $\hat\lambda/n 	o 0$, the penalized fit
-converges to the unpenalized regression spline, `Vp` $	o \hat\sigma^2(X^	op X)^{-1}$,
-`Ref.df` $	o k - 1$, and $(T_j - r)/n 	o$ the parametric T2($k$); with the
+**Consistency.** With $k$ fixed and $\hat\lambda/n \to 0$, the penalized fit
+converges to the unpenalized regression spline, `Vp` $\to \hat\sigma^2(X^\top X)^{-1}$,
+`Ref.df` $\to k - 1$, and $(T_j - r)/n \to$ the parametric T2($k$); with the
 sandwich in place of `Vp` it converges to the robust T2($k$). When the true
-term lies in the penalty null space (e.g. linear), $\hat\lambda 	o \infty$
+term lies in the penalty null space (e.g. linear), $\hat\lambda \to \infty$
 only removes components whose target value is zero, so the limit is the
 same. The behaviour of $\hat\lambda$ is mgcv's responsibility; the calibration
 simulation includes a realistic case where $\hat\lambda \gg n$ at moderate $n$
@@ -238,7 +239,14 @@ homoskedastic); step (threshold effect, truncation error); weak_curve
 
 Penalized smooths without a null space (`bs = "re"`, shrinkage bases,
 `select = TRUE`) are tested by mgcv with `reTest`, so they get `NA` and a
-warning. There is no overall test. `resi()` errors and points to `resi_pe()`.
+warning. There is no overall test. `resi()` now supplies a provisional
+CI procedure: signed coefficient intervals and QF-inverted ANOVA
+intervals. Its full mathematical description is in
+[GAM/bam confidence intervals in the combined implementation note](resi_mixed_ci.html#gam-ci).
+That section distinguishes the T2($k$) target from the finite-sample
+penalized statistic, derives the fractional-rank transform and QF
+inversion, and documents the uncertainty not yet propagated.
+GAM CI coverage is not yet validated.
 
 ## Resampling evaluation on `RESI::insurance`
 
