@@ -1,0 +1,42 @@
+.reveal .bubble {
+  border-radius: 14px;
+  padding: 0.35em 0.7em;
+  margin: 0.25em 0;
+  font-size: 0.6em;
+  line-height: 1.35;
+  max-width: 88%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+.reveal .bubble p { margin: 0.15em 0; }
+.reveal .bubble ul { margin: 0.1em 0 0.1em 1em; }
+.reveal .bubble .who {
+  display: block;
+  font-weight: 700;
+  font-size: 0.8em;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.reveal .user {
+  background: #e3f0ff;
+  border-left: 5px solid #1f6fd1;
+  margin-left: auto;
+}
+.reveal .ai {
+  background: #f3f0fa;
+  border-left: 5px solid #6a4fb3;
+  margin-right: auto;
+}
+.reveal .outcome {
+  background: #eaf7ec;
+  border-left: 5px solid #2e8b57;
+  max-width: 100%;
+}
+.reveal .note {
+  font-size: 0.45em;
+  color: #777;
+  position: absolute;
+  bottom: -1.5em;
+}
+.reveal .small-table table { font-size: 0.5em; }
+.reveal .kicker { color: #6a4fb3; font-weight: 600; }

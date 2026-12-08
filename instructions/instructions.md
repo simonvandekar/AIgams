@@ -300,6 +300,22 @@ S-hat; oracle-SD intervals cover 0.94-0.96, so the target and average variance a
 correct. Large-n run (`plasmode/qf_split_meatbeta_largen/sim_raw`; n = 50000 glm stopped): coverage 0.947/0.946 at
 n = 10000/20000 (SD ratio 1.00, CV(se) 0.04). Slow convergence, not a bug. Robust glm
 replicate failures at n = 50/100 (about 18%) are pre-existing (b11560a 820/863 of 1000).
+GAM package rewiring (2026-12-08, approved by Simon): `resi_pe.gam`/`resi.gam` now
+refit the fit's model matrix (`predict(type = "lpmatrix")`, one matrix term per
+parametric term and smooth) as an unpenalized `lm` (Gaussian identity) or `glm`
+(other standard families), treating the basis as fixed, and use the lm/glm RESI and
+CI machinery (`.gamAsLm`, `.gamLmResi`). The defaults are:
+- tests: mgcv `Vp` via `summary.gam` (`vcovfunc`);
+- RESI estimate: HC0 (`resi.vcovfunc`/`resi.vcov.args`);
+- CI: HC3 plus the meat-through-beta-hat term (`ci.vcov.type`); `ci.method` is one of qf/normal/cf/none.
+
+The RESI comes from the unpenalized refit even when the gam is penalized. The old
+frozen-standardization QF CI helpers (`.gamQfTransform`, `.gamQfContrast`,
+`.gamCi`) were removed. If the refit is unsupported (extended or general families,
+non-unit prior weights, offsets, or a rank-deficient refit such as `bs = "re"`
+alongside an intercept), the function warns and falls back to the `summary.gam`
+RESI without CIs. Terms with no penalty null space get NA. This reproduces the
+benchmark `gam_as_lm` + `lm_resi_tables` (HC0) exactly.
 **Files:**
 - Implementation/tests: `RESI/R/resi_pe_gam.R`,
   `RESI/tests/testthat/test-resi_pe_gam.R`
@@ -457,3 +473,5 @@ Record settled decisions here to avoid relitigating them in future sessions.
 | Estimator covariance (`vcovfunc`/`vcov.args`) defines the RESI estimate and the linearization point of S; the CI covariance is always robust HC3 regardless of the estimator. `.resi_contrast_ext` now linearizes at `vcovmat_n` (meat = A (nV) A) for robust lm/glm; default output unchanged. Default estimator stays `sandwich::vcovHC` (HC3) | Simon: "The CI routine should use HC3 ... consistently regardless of what covariance estimator is used to compute the point estimate"; keep the HC3 default and compare HC0/HC3 bias | 2026-12-05 |
 | Three covariance roles implemented for lm/glm: tests `vcovfunc`/`vcov.args` (HC3), RESI estimate `resi.vcovfunc`/`resi.vcov.args` (NULL = HC0 for `vcovHC`), CI `ci.vcov.type` (HC3). Regression tests pin old HC3 values via `resi.vcov.args = list(type = "HC3")` | Simon: "use the arguments you describe in the table and document clearly, but concisely"; "use the lm approach for glm to be consistent" | 2026-12-08 |
 | Meat-through-beta-hat influence term included by default in the robust lm/glm CI variance (`options(RESI.ci.meat_beta = FALSE)` to disable); validated against the numerical influence function; glm hand-computed test updated to include it | Simon chose "on" after the GAM/plasmode evaluation | 2026-12-09 |
+| GAM `resi`/`resi_pe` use the lm/glm path on the unpenalized fixed-basis refit of the model matrix: tests mgcv `Vp`, RESI HC0, CI HC3 + meat-through-beta term; fallback to the `summary.gam` RESI (no CI) for weights, offsets, extended families, or rank-deficient refits | Simon approved "rewire GAMs onto the lm path" | 2026-12-08 |
+| Mixed-model covariance split: tests `vcovfunc` (CR3), RESI estimate CR0 (`resi.vcovfunc`/`resi.vcov.args`; `vcovCR` maps to CR0), CI uses CR2-adjusted cluster scores in the influence (`ci.vcov.type = "CR2"`, t(g-1) reference). Meat-through-beta term not added to the mixed CI (open question) | Simon approved the split, pending re-evaluation (`resiLongCalibrationSim/split_eval`) | 2026-12-08 |

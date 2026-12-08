@@ -1,0 +1,334 @@
+---
+title: "Working with an AI collaborator on RESI"
+subtitle: "Extending robust effect sizes to mixed models and GAMs"
+author: "Simon Vandekar (with an AI assistant using Copilot SDK in VS Code)"
+format:
+  revealjs:
+    theme: simple
+    css: chat.css
+    slide-number: true
+    embed-resources: true
+    transition: none
+---
+
+## The project {.smaller}
+
+- **Goal:** extend the RESI (robust effect size index) package's point estimates and confidence intervals from `lm`/`glm` to
+  - mixed models (`lmerMod`, `lme`), and
+  - penalized splines (`mgcv` `gam`/`bam`).
+- **What the AI did:** derived influence functions, wrote package code, built sampling-based simulations (plasmode on `egsingle`, STAR and `insurance`), and wrote notes.
+- **What I did:** set the targets, checked the theory, pushed back, and approved every change to defaults.
+
+. . .
+
+**Over many sessions:** 18+ checkpoints, about 33 of my prompts in the latest session, and several hundred thousand simulation fits.
+
+## Ground rules I set early {.smaller}
+
+::: {.bubble .user}
+[Me]{.who}
+Please note, prior notes from other AIs cannot be trusted 100%. Please check with me about any modifications to the scaling factor and validate/justify your logic before making changes.
+:::
+
+::: {.fragment}
+How that played out:
+
+- The AI **asked before changing theory or defaults**, using decision forms that laid out the options and evidence.
+- Every claim came with **a derivation or a simulation**, often both.
+- **I** chose the targets (the Lyu *m*→∞ limit for mixed models, T2(k) for GAMs) and the defaults (the meat-through-β term on; HC3 for CIs).
+:::
+
+## A typical loop
+
+```{mermaid}
+%%| fig-width: 9
+flowchart LR
+  Q[My question<br/>or pushback] --> D[AI: derivation +<br/>targeted simulation]
+  D --> O[AI: options +<br/>evidence table]
+  O --> A{My decision}
+  A -->|approve| I[Implement, test,<br/>re-evaluate]
+  A -->|doubt| Q
+  I --> Q
+```
+
+. . .
+
+Four examples follow. **Click** through each conversation.
+
+# 1 · I was right, the AI was wrong {background-color="#1f6fd1"}
+
+## "My lm/glm methods aren't broken" (1/2)
+
+::: {.bubble .ai .fragment}
+[AI, GAM benchmark]{.who}
+HC3 turned out to be the wrong choice for robust RESI estimation here… `smoker` coverage 37% / 67% (n = 500 / 1,000). This probably matters little in the LM validation's smaller design… Whether the package's `lm` default should change is your call.
+:::
+
+::: {.bubble .user .fragment}
+[Me]{.who}
+I'm actually getting confused. I extensively evaluated the existing methods for lm and glm in the version of the package before the mixed model edits. It performed well in sample sizes smaller than you're showing here, so I am confused about the poorer performance shown here. Can you explain **before making changes to the package** and tell me what is different…?
+:::
+
+::: {.bubble .ai .fragment}
+[AI]{.who}
+Your lm/glm methods haven't changed. I checked out the version before the mixed-model edits (`b11560a`) and ran it next to the current package: the estimates and intervals match to about **3e-14**.
+:::
+
+## "My lm/glm methods aren't broken" (2/2) {.small-table}
+
+::: {.bubble .ai}
+[AI]{.who}
+Only the model differs:
+
+| | Your evaluation | My GAM benchmark |
+|---|---|---|
+| Columns | 13 | 52 |
+| Largest leverage, n = 500 / 1,000 | 0.07 / 0.04 | **0.78 / 0.61** |
+| `smoker` coverage, n = 500 / 1,000 | 91 / 90% | 41 / 61% |
+:::
+
+::: {.bubble .outcome .fragment}
+[Outcome]{.who}
+
+- My validation stood. The AI had generalized from one high-leverage benchmark to "the package".
+- The real cause, HC3's 1/(1−h)² inflation biasing Ŝ low, became the **three covariance roles** (Example 2).
+:::
+
+## Coda: "I don't think it's knots"
+
+::: {.bubble .user .fragment}
+[Me, on `s(bmi)` undercoverage]{.who}
+Try the knots, but I don't think that's it. Look for other potential causes.
+:::
+
+::: {.bubble .ai .fragment}
+[AI]{.who}
+Fixing the knots didn't change coverage. Decomposing the variance did find something: the package influence function **omits the derivative of the meat through β̂**, and about 74% of the `s(bmi)` influence variance comes from about 14 observations at the bmi extremes.
+:::
+
+::: {.bubble .outcome .fragment}
+[Outcome]{.who}
+My instinct was right, and it pointed us to a real gap in the theory (Example 4).
+:::
+
+# 2 · I was wrong (in part), the AI was right {background-color="#6a4fb3"}
+
+## "Why HC0? HC3 is better" (1/3)
+
+::: {.bubble .user .fragment}
+[Me]{.who}
+Why are you using the HC0 version? HC3 consistently performs better in the research literature.
+:::
+
+::: {.bubble .ai .fragment}
+[AI]{.who}
+HC3 is better in the literature for tests and CIs **on β**, because it inflates the variance and makes tests conservative. For RESI, the variance is the **denominator of the effect size**, so that inflation biases Ŝ downward. The target sandwich has no leverage correction, and HC0 is its consistent estimator.
+:::
+
+::: {.bubble .ai .fragment}
+[AI]{.who}
+
+| Robust covariance | `smoker` bias (n = 500 / 1,000) |
+|---|---|
+| HC3 | −0.51 / −0.22 |
+| HC0 | −0.07 / −0.03 |
+:::
+
+## "Why HC0? HC3 is better" (2/3)
+
+::: {.bubble .user .fragment}
+[Me]{.who}
+I think the CI should use HC3 (if it works better)… The `vcov.args$type` should be used for the estimator only… The CI routine should use HC3… consistently regardless of what covariance estimator is used to compute the point estimate.
+:::
+
+::: {.bubble .ai .fragment}
+[AI]{.who}
+Yes. Separating the roles also exposed a **bug**: the CI was always built on the HC3 statistic. On one draw the HC0 estimate was 2.19, but its interval was [1.52, 2.10], so **the estimate fell outside its own interval**. After the fix the interval is [1.76, 2.63].
+:::
+
+::: {.bubble .user .fragment}
+[Me]{.who}
+In theory, the best approach is to use HC3 for coefficient SEs and SEs for RESI (is that right?), but to use HC0 for the point estimator for RESI?
+:::
+
+## "Why HC0? HC3 is better" (3/3) {.small-table}
+
+::: {.bubble .ai}
+[AI]{.who}
+Yes, your proposal matches mine:
+
+| Role | Estimates | Best choice |
+|---|---|---|
+| Coefficient SEs and tests | Sampling variance of β̂ | **HC3** |
+| RESI point estimate | Population sandwich (a parameter) | **HC0** |
+| RESI CI variance | Variance of Ŝ | **HC3** |
+:::
+
+::: {.bubble .outcome .fragment}
+[Outcome]{.who}
+
+- I was wrong about the estimator and right about the CI (HC3 vs HC0 CI: 92 vs 83% at n = 500).
+- Now the package defaults:
+  - lm/glm: HC3 / HC0 / HC3;
+  - mixed models: CR3 / CR0 / CR2.
+- On my original plasmode, lm `smoker` coverage at n = 50 went from 0.52 to 0.98.
+:::
+
+# 3 · The AI found something I hadn't {background-color="#2e8b57"}
+
+## A latent bug in my own lm/glm code (1/2)
+
+::: {.bubble .ai .fragment}
+[AI, mixed-model coverage run]{.who}
+The model-based QF interval for `year` (ANOVA) covered only **0.256** at g = 100, m = 200. The cause is a **pre-existing sign error** in `.resi_ci_qf`'s large-noncentrality branch, which the lm/glm code also uses.
+:::
+
+::: {.bubble .user .fragment}
+[Me]{.who}
+Tell me more about the QF sign error. Why does this only occur for large statistics? Can you describe your fix in detail?
+:::
+
+::: {.bubble .ai .fragment}
+[AI]{.who}
+P(X ≥ q) = Φ(√λ − √q) + Φ(−√λ − √q). The old code used `pnorm(snc - sq, lower.tail = FALSE)`, which returns the **CDF instead of the upper tail**. That shortcut is used only when q or λ is above 10⁴ (|z| > 100). This is rare in typical lm/glm use but routine for `year` in `egsingle`.
+:::
+
+## A latent bug in my own lm/glm code (2/2)
+
+::: {.bubble .ai}
+[AI]{.who}
+
+| q | λ | exact | old | new |
+|---|---|---|---|---|
+| 12000 | 12500 | 0.9881 | **0.0119** | 0.9881 |
+:::
+
+::: {.bubble .user .fragment}
+[Me]{.who}
+I want to be sure the methods work in a dataset they were not developed on…
+:::
+
+::: {.bubble .outcome .fragment}
+[Outcome]{.who}
+
+- A one-line fix with a regression test. It affects lm/glm users with very large statistics.
+- External validation on the STAR data, which neither of us had tuned on.
+- Similarly, the AI proposed adding the **design term** to the mixed-model CI. My reply: *"your decision to include the design term is the right approach. The numerical Hessian was an elegant approach."*
+:::
+
+# 4 · Creative solutions {background-color="#b35c1e"}
+
+## The sandwich meat depends on β (1/3)
+
+[The exchange used decision forms; the AI's lines are condensed from the session record.]{.note}
+
+::: {.bubble .ai .fragment}
+[AI, diagnosing `s(bmi)`]{.who}
+Two gaps. (1) The influence function omits the derivative of the **meat B̂ through β̂**. (2) The variance is underestimated in finite samples. Should I add (1)?
+:::
+
+::: {.bubble .user .fragment}
+[Me]{.who}
+Why would the meat depend on β? *(skeptical)*
+:::
+
+::: {.bubble .ai .fragment}
+[AI]{.who}
+σ²(x) = Var(y | x) + (μ(x) − xᵀβ)², so ∂B/∂β = −2C with C = E[x xᵀ e xᵀ]. With a correct mean, C = 0; under misspecification the projection only guarantees E[xe] = 0, so C ≠ 0. A spline with k = 10 is misspecified by design.
+:::
+
+## The sandwich meat depends on β (2/3)
+
+::: {.bubble .user .fragment}
+[Me]{.who}
+I doubt this matters. Isn't the undercoverage just a finite-sample effect?
+:::
+
+::: {.bubble .ai .fragment}
+[AI]{.who}
+As n grows, the package's variance estimate converges to the **wrong limit**: **1.56** instead of about **1.77**. A finite-sample problem would vanish; this one doesn't.
+:::
+
+::: {.bubble .user .fragment}
+[Me]{.who}
+OK. Implement it, evaluate it, and report back before changing defaults. *(chose "yes_eval")*
+:::
+
+## The sandwich meat depends on β (3/3)
+
+::: {.bubble .outcome}
+[Outcome]{.who}
+
+- **Validated** against the exact numerical influence function for lm and glm (for example, glm `smoker` variance 8.11 vs 6.75 without the term).
+- **Coverage:**
+  - GAM `s(bmi)`, k = 5: .83 → .95 as n grows from 1k to 16k;
+  - lm `smoker` (plasmode): 0.926 → 0.954.
+- **I chose to turn it on by default.** My skepticism forced the convergence evidence that made the case.
+:::
+
+## Rewriting clubSandwich's CR2 (1/2)
+
+::: {.bubble .ai .fragment}
+[AI]{.who}
+The coverage simulations need a CR2 sandwich for every fit, and `clubSandwich` takes **15–19 minutes per fit** at g = 100, m = 200. With 1,000 replications per cell, that's infeasible.
+:::
+
+::: {.bubble .ai .fragment}
+[AI]{.who}
+Idea: CR2 needs the matrix (V − XMXᵀ)^(−1/2) for each cluster. Off a small invariant subspace, span(Z_sΛ, V^(−1/2)X_s), that matrix is a multiple of the identity. So **compute the inverse square root only in that subspace**.
+:::
+
+::: {.bubble .ai .fragment}
+[AI]{.who}
+The first attempt used a different algebraic form and was **off by about 1%**. After switching to clubSandwich's exact form, it matches to about **1e-12**.
+:::
+
+## Rewriting clubSandwich's CR2 (2/2) {.small-table}
+
+::: {.bubble .user .fragment}
+[Me]{.who}
+Does the CR2 edit work for other datasets? You might be able to evaluate it using the resi tests.
+:::
+
+::: {.bubble .ai .fragment}
+[AI]{.who}
+
+| Model | Max relative difference vs clubSandwich |
+|---|---|
+| sleepstudy `(Days\|Subject)` | 1e-15 |
+| Orthodont `age*Sex + (age\|Subject)` | 7e-14 |
+| egsingle `(year\|school) + (1\|child)` | 1e-12 |
+| Singular fit (θ = 0) | 7e-16, after a fix my question exposed |
+:::
+
+::: {.bubble .outcome .fragment}
+[Outcome]{.who}
+**15–19 minutes → 0.2 seconds** per fit. This made the full sampling-based coverage study possible, and it is now the package's fast path for CR0 and CR2.
+:::
+
+## What made it work {.smaller}
+
+:::: {.columns}
+::: {.column width="50%"}
+**My part**
+
+- Ground rules: justify before changing.
+- Anchored the AI to **my prior validation**.
+- Required **sampling-based** evaluation against **population targets**.
+- Skeptical, but changed my mind with evidence.
+:::
+
+::: {.column width="50%" .fragment}
+**AI's part**
+
+- Derivations, checked numerically.
+- Reproduced old versions to isolate changes.
+- Found bugs via large simulations.
+- Speedups that made evaluation possible.
+- Options with evidence, not just conclusions.
+:::
+::::
+
+. . .
+
+**Failure modes to watch:** overgeneralizing from one benchmark, and notes from earlier AI sessions that were confidently wrong.

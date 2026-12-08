@@ -10,22 +10,31 @@
 
 ci_methods <- c("normal", "qf", "cf")
 
-# Intervals for one fitted replicate with the model-based and CR2 covariances.
-# `cr2_t = TRUE` adds CR2 intervals with t(g - 1) / F(., g - 1) references
-# (covariance "CR2-t"), g the number of clusters.
+# Intervals for one fitted replicate with the model-based and cluster-robust
+# covariances. `cr2_t = TRUE` adds CR2 intervals with t(g - 1) / F(., g - 1)
+# references (covariance "CR2-t"), g the number of clusters. When
+# options(resi.ci.variants) is set, it replaces the robust variants: a subset
+# of "old" (CR2 estimate and linearization point, CR0 scores in the CI
+# variance; the pre-split default), "split-CR2" (CR0 estimate, CR2 scores; the
+# split default) and "split-CR0" (CR0 estimate and scores), all with t(g - 1).
 ci_table <- function(fit, school, engine, cr2_t = FALSE) {
   pe <- resi_pe(fit, anova = TRUE, vcovfunc = stats::vcov, level = 2)
   n_coef <- setNames(pe$coefficients$n, rownames(pe$coefficients))
   n_anova <- setNames(pe$anova$n, rownames(pe$anova))
   n_level <- c(setNames(pe$coefficients$`n level`, paste("coefficients", rownames(pe$coefficients))),
                setNames(pe$anova$`n level`, paste("anova", rownames(pe$anova))))
-  one <- function(robust, ref.df = Inf) {
-    Vhat <- if (robust) RESI:::.mixedCiCR2(fit, school) else as.matrix(stats::vcov(fit))
+  g <- nlevels(RESI:::.mixedCiBase(fit, school)$cluster)
+  Vrob <- list()
+  one <- function(label, est_type = NULL, score_type = "CR0", ref.df = Inf) {
+    robust <- !is.null(est_type)
+    if (robust && is.null(Vrob[[est_type]]))
+      Vrob[[est_type]] <<- RESI:::.mixedCiRobustVcov(fit, school, est_type)
+    Vhat <- if (robust) Vrob[[est_type]] else as.matrix(stats::vcov(fit))
     est <- if (robust) resi_pe(fit, anova = TRUE, level = 2,
                                vcovfunc = function(object, ...) Vhat) else pe
     ci <- RESI:::.resi_ci_mixed(fit, Vhat, robust, n_coef, n_anova, ci_methods,
-                                cluster = school, ref.df = ref.df)
-    label <- if (!robust) "model" else if (is.finite(ref.df)) "CR2-t" else "CR2"
+                                cluster = school, ref.df = ref.df,
+                                ci.vcov.type = score_type)
     p <- length(n_coef)
     se <- list(coefficients = ci$se[seq_len(p)], anova = ci$se[-seq_len(p)])
     do.call(rbind, lapply(ci_methods, function(method) {
@@ -39,12 +48,17 @@ ci_table <- function(fit, school, engine, cr2_t = FALSE) {
       }))
     }))
   }
-  out <- rbind(one(FALSE), one(TRUE))
-  if (cr2_t) {
-    g <- nlevels(RESI:::.mixedCiBase(fit, school)$cluster)
-    out <- rbind(out, one(TRUE, g - 1))
+  variants <- getOption("resi.ci.variants")
+  if (is.null(variants)) {
+    out <- rbind(one("model"), one("CR2", "CR2"))
+    if (cr2_t) out <- rbind(out, one("CR2-t", "CR2", ref.df = g - 1))
+    return(out)
   }
-  out
+  specs <- list(old = c("CR2", "CR0"), `split-CR2` = c("CR0", "CR2"),
+                `split-CR0` = c("CR0", "CR0"))
+  do.call(rbind, c(list(one("model")), lapply(variants, function(v) {
+    one(v, specs[[v]][1], specs[[v]][2], ref.df = g - 1)
+  })))
 }
 
 # rep_fun for hybridPlasmodeSim(): intervals from the replicate's lmer fit
