@@ -151,8 +151,9 @@ the variance-parameter derivative).
 `resi.lme`), `RESI/R/resi_asymptotic.R`, `RESI/R/mixed_simulations.R`.
 
 ### Goal 3: `resi_pe`/`resi` methods for `gam` and `bam` (mgcv)
-**Status:** Point estimates implemented and calibrated for the fixed-basis
-projection target T2(k); GAM/bam confidence intervals are now in progress.
+**Status:** Complete (2026-12-10). Point estimates and CIs use the lm/glm path on
+the fixed-basis refit; validated at the package level (see the GAM package-level
+evaluation below). Known limitation: s(bmi)-type slow convergence at n <= 2000.
 **Description:** Add `resi_pe.gam`/`resi.gam` (and `bam` inherits from class
 `c("bam","gam","glm","lm")`, so a shared method may be possible) supporting both
 a coefficients-style table (parametric terms) and an ANOVA-style table
@@ -316,6 +317,32 @@ non-unit prior weights, offsets, or a rank-deficient refit such as `bs = "re"`
 alongside an intercept), the function warns and falls back to the `summary.gam`
 RESI without CIs. Terms with no penalty null space get NA. This reproduces the
 benchmark `gam_as_lm` + `lm_resi_tables` (HC0) exactly.
+GAM package-level evaluation (2026-12-10; `tests/run_gam_package_eval.R`, output
+`gamCalibrationSim/gam_package_eval_{family}_k{k}.rds`, 1000 reps, penalized REML
+`gam` fits, knots placed per sample, targets = population T2(k) from the unpenalized
+full-data fit). Every replicate succeeded. Default (robust) ANOVA qf coverage:
+- Gaussian k = 5 (n = 250/500/1000/2000): 0.91-0.98 for all terms except s(bmi),
+  which covers 0.95/0.84/0.81/0.83;
+- Gaussian k = 10: 0.88-0.99 at n = 250 (s(bmi):smokeryes 0.66) and 0.90-0.97 at
+  n >= 500, except s(bmi) 0.99/0.94/0.89/0.85;
+- binomial k = 5 (n = 500/1000/2000/4000): 0.93-0.98 except s(bmi)
+  0.87/0.80/0.77/0.86.
+
+Coefficient coverage (excluding the intercept) averages 0.93-0.95 (robust) and
+0.88-0.95 (model). Relative bias of the robust estimate is below 3% at the largest n,
+except s(bmi) (-9%; truth 0.07) and binomial sex (truth 0.003). The s(bmi) shortfall
+matches the earlier diagnosis (slow convergence of the variance estimate, from
+influence concentrated at the bmi extremes). The model-based option undercovers smoker
+at small n (Gaussian k = 10: 0.50/0.74/0.85/0.92) because the population is
+heteroskedastic.
+
+`bam` vs `gam`: same knots, and each smooth spans the same columns (residual
+1e-13), but a different basis within each smooth. The RESI and the normal CI agree
+exactly. Multi-df qf bounds differ by up to 0.007 because `Sigma_R` (and hence the
+qf) depends on the parameterization through the Sigma-hat^{-1/2} rotation; only
+directions orthogonal to R are affected. The same happens for an lm term `B` vs
+`B %*% A` (about 1e-4), and tightening the imhof/uniroot tolerances does not change
+it. Documented in `?resi`; test added. Not changed (it would change the qf theory).
 **Files:**
 - Implementation/tests: `RESI/R/resi_pe_gam.R`,
   `RESI/tests/testthat/test-resi_pe_gam.R`

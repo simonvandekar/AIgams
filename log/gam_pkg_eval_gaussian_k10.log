@@ -1,0 +1,4 @@
+n = 250: 1000/1000 replicates ok
+n = 500: 1000/1000 replicates ok
+n = 1000: 1000/1000 replicates ok
+n = 2000: 1000/1000 replicates ok
