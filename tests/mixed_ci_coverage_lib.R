@@ -16,7 +16,8 @@ ci_methods <- c("normal", "qf", "cf")
 # options(resi.ci.variants) is set, it replaces the robust variants: a subset
 # of "old" (CR2 estimate and linearization point, CR0 scores in the CI
 # variance; the pre-split default), "split-CR2" (CR0 estimate, CR2 scores; the
-# split default) and "split-CR0" (CR0 estimate and scores), all with t(g - 1).
+# split default), "split-CR0" (CR0 estimate and scores) and "CR2-CR2" (CR2
+# estimate and scores), all with t(g - 1).
 ci_table <- function(fit, school, engine, cr2_t = FALSE) {
   pe <- resi_pe(fit, anova = TRUE, vcovfunc = stats::vcov, level = 2)
   n_coef <- setNames(pe$coefficients$n, rownames(pe$coefficients))
@@ -55,7 +56,7 @@ ci_table <- function(fit, school, engine, cr2_t = FALSE) {
     return(out)
   }
   specs <- list(old = c("CR2", "CR0"), `split-CR2` = c("CR0", "CR2"),
-                `split-CR0` = c("CR0", "CR0"))
+                `split-CR0` = c("CR0", "CR0"), `CR2-CR2` = c("CR2", "CR2"))
   do.call(rbind, c(list(one("model")), lapply(variants, function(v) {
     one(v, specs[[v]][1], specs[[v]][2], ref.df = g - 1)
   })))
