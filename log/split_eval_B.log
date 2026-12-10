@@ -1,0 +1,171 @@
+ℹ Loading RESI
+Registered S3 method overwritten by 'clubSandwich':
+  method    from    
+  bread.mlm sandwich
+Registered S3 method overwritten by 'lme4':
+  method           from
+  na.action.merMod car 
+Finished cell 1/4: n_schools = 15, n_per_site = 25 (1000 successful fits)
+Finished cell 2/4: n_schools = 100, n_per_site = 25 (1000 successful fits)
+Finished cell 3/4: n_schools = 15, n_per_site = 200 (1000 successful fits)
+Finished cell 4/4: n_schools = 100, n_per_site = 200 (1000 successful fits)
+
+=== [ lmer ] Coverage of S_m (fixed-m target), nominal 0.95 ===
+, , interaction(n_schools, n_per_site) = 15.25
+
+             interaction(covariance, method)
+term          model.cf old.cf split-CR0.cf split-CR2.cf model.normal old.normal
+  (Intercept)    0.973  0.946        0.936        0.955        0.967      0.938
+  black1         0.935  0.934        0.953        0.957        0.942      0.937
+  femaleMale     0.944  0.947        0.947        0.954        0.949      0.954
+  hispanic1      0.948  0.953        0.949        0.958        0.952      0.946
+  lowinc_10      0.946  0.923        0.926        0.942        0.944      0.913
+  size_100       0.957  0.928        0.914        0.936        0.950      0.915
+  year           0.929  0.860        0.893        0.917        0.931      0.866
+             interaction(covariance, method)
+term          split-CR0.normal split-CR2.normal model.qf old.qf split-CR0.qf
+  (Intercept)            0.932            0.955    0.967  0.938        0.932
+  black1                 0.943            0.952    0.942  0.937        0.943
+  femaleMale             0.952            0.962    0.949  0.954        0.952
+  hispanic1              0.945            0.960    0.952  0.946        0.945
+  lowinc_10              0.914            0.937    0.944  0.913        0.914
+  size_100               0.907            0.937    0.950  0.915        0.907
+  year                   0.907            0.932    0.931  0.866        0.907
+             interaction(covariance, method)
+term          split-CR2.qf
+  (Intercept)        0.955
+  black1             0.952
+  femaleMale         0.962
+  hispanic1          0.960
+  lowinc_10          0.937
+  size_100           0.937
+  year               0.932
+
+, , interaction(n_schools, n_per_site) = 100.25
+
+             interaction(covariance, method)
+term          model.cf old.cf split-CR0.cf split-CR2.cf model.normal old.normal
+  (Intercept)    0.955  0.951        0.952        0.955        0.954      0.956
+  black1         0.944  0.938        0.944        0.947        0.947      0.936
+  femaleMale     0.952  0.954        0.954        0.957        0.951      0.958
+  hispanic1      0.945  0.934        0.941        0.941        0.946      0.932
+  lowinc_10      0.960  0.950        0.954        0.959        0.959      0.948
+  size_100       0.951  0.944        0.942        0.948        0.946      0.945
+  year           0.947  0.934        0.935        0.941        0.946      0.936
+             interaction(covariance, method)
+term          split-CR0.normal split-CR2.normal model.qf old.qf split-CR0.qf
+  (Intercept)            0.955            0.955    0.954  0.956        0.955
+  black1                 0.943            0.945    0.947  0.936        0.943
+  femaleMale             0.958            0.960    0.951  0.958        0.958
+  hispanic1              0.940            0.942    0.946  0.932        0.940
+  lowinc_10              0.952            0.954    0.959  0.948        0.952
+  size_100               0.945            0.952    0.946  0.945        0.945
+  year                   0.938            0.942    0.946  0.936        0.938
+             interaction(covariance, method)
+term          split-CR2.qf
+  (Intercept)        0.955
+  black1             0.945
+  femaleMale         0.960
+  hispanic1          0.942
+  lowinc_10          0.954
+  size_100           0.952
+  year               0.942
+
+, , interaction(n_schools, n_per_site) = 15.200
+
+             interaction(covariance, method)
+term          model.cf old.cf split-CR0.cf split-CR2.cf model.normal old.normal
+  (Intercept)    0.960  0.933        0.922        0.947        0.958      0.920
+  black1         0.908  0.903        0.928        0.927        0.931      0.904
+  femaleMale     0.947  0.943        0.941        0.949        0.950      0.955
+  hispanic1      0.914  0.903        0.944        0.937        0.931      0.908
+  lowinc_10      0.932  0.912        0.928        0.942        0.932      0.915
+  size_100       0.959  0.929        0.917        0.951        0.954      0.915
+  year           0.945  0.847        0.883        0.903        0.945      0.852
+             interaction(covariance, method)
+term          split-CR0.normal split-CR2.normal model.qf old.qf split-CR0.qf
+  (Intercept)            0.919            0.946    0.958  0.920        0.919
+  black1                 0.923            0.924    0.931  0.904        0.923
+  femaleMale             0.955            0.965    0.950  0.955        0.955
+  hispanic1              0.941            0.935    0.931  0.908        0.941
+  lowinc_10              0.928            0.941    0.932  0.915        0.928
+  size_100               0.911            0.957    0.954  0.915        0.911
+  year                   0.884            0.913    0.945  0.852        0.884
+             interaction(covariance, method)
+term          split-CR2.qf
+  (Intercept)        0.946
+  black1             0.924
+  femaleMale         0.965
+  hispanic1          0.935
+  lowinc_10          0.941
+  size_100           0.957
+  year               0.913
+
+, , interaction(n_schools, n_per_site) = 100.200
+
+             interaction(covariance, method)
+term          model.cf old.cf split-CR0.cf split-CR2.cf model.normal old.normal
+  (Intercept)    0.947  0.934        0.934        0.941        0.945      0.937
+  black1         0.940  0.936        0.952        0.957        0.947      0.933
+  femaleMale     0.936  0.936        0.937        0.938        0.931      0.943
+  hispanic1      0.936  0.939        0.948        0.950        0.947      0.936
+  lowinc_10      0.944  0.940        0.935        0.941        0.946      0.935
+  size_100       0.955  0.949        0.949        0.951        0.954      0.950
+  year           0.947  0.928        0.926        0.937        0.945      0.933
+             interaction(covariance, method)
+term          split-CR0.normal split-CR2.normal model.qf old.qf split-CR0.qf
+  (Intercept)            0.937            0.943    0.945  0.937        0.937
+  black1                 0.945            0.952    0.947  0.933        0.945
+  femaleMale             0.943            0.945    0.931  0.943        0.943
+  hispanic1              0.947            0.950    0.947  0.936        0.947
+  lowinc_10              0.937            0.940    0.946  0.935        0.937
+  size_100               0.951            0.953    0.954  0.950        0.951
+  year                   0.939            0.943    0.945  0.933        0.939
+             interaction(covariance, method)
+term          split-CR2.qf
+  (Intercept)        0.943
+  black1             0.952
+  femaleMale         0.945
+  hispanic1          0.950
+  lowinc_10          0.940
+  size_100           0.953
+  year               0.943
+
+
+=== [ lmer ] Mean estimated SE / MC SD of RESI ===
+             interaction(covariance, n_schools, n_per_site)
+term          model.15.25 old.15.25 split-CR0.15.25 split-CR2.15.25
+  (Intercept)       0.992     0.784           0.771           0.909
+  black1            0.983     0.787           0.795           0.852
+  femaleMale        1.001     0.920           0.924           0.975
+  hispanic1         0.993     0.786           0.785           0.858
+  lowinc_10         0.958     0.740           0.734           0.843
+  size_100          0.917     0.723           0.715           0.845
+  year              0.947     0.694           0.765           0.836
+             interaction(covariance, n_schools, n_per_site)
+term          model.100.25 old.100.25 split-CR0.100.25 split-CR2.100.25
+  (Intercept)        1.003      0.969            0.970            0.993
+  black1             0.980      0.942            0.951            0.965
+  femaleMale         1.016      1.003            1.003            1.011
+  hispanic1          1.024      0.973            0.978            0.993
+  lowinc_10          0.997      0.940            0.946            0.965
+  size_100           0.972      0.929            0.930            0.956
+  year               1.005      0.925            0.942            0.958
+             interaction(covariance, n_schools, n_per_site)
+term          model.15.200 old.15.200 split-CR0.15.200 split-CR2.15.200
+  (Intercept)        0.930      0.726            0.727            0.840
+  black1             0.978      0.773            0.805            0.826
+  femaleMale         1.001      0.898            0.905            0.951
+  hispanic1          0.990      0.691            0.698            0.729
+  lowinc_10          0.903      0.759            0.753            0.832
+  size_100           0.934      0.751            0.750            0.883
+  year               0.935      0.641            0.710            0.777
+             interaction(covariance, n_schools, n_per_site)
+term          model.100.200 old.100.200 split-CR0.100.200 split-CR2.100.200
+  (Intercept)         0.960       0.917             0.918             0.938
+  black1              1.017       0.938             0.957             0.971
+  femaleMale          0.965       0.952             0.952             0.960
+  hispanic1           0.994       0.936             0.950             0.964
+  lowinc_10           0.975       0.918             0.927             0.945
+  size_100            0.993       0.963             0.964             0.989
+  year                0.979       0.932             0.950             0.966
