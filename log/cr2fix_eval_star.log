@@ -1,0 +1,171 @@
+ℹ Loading RESI
+Registered S3 method overwritten by 'clubSandwich':
+  method    from    
+  bread.mlm sandwich
+Registered S3 method overwritten by 'lme4':
+  method           from
+  na.action.merMod car 
+Finished cell 1/4: n_schools = 15, n_per_site = 25 (987 successful fits)
+Finished cell 2/4: n_schools = 100, n_per_site = 25 (1000 successful fits)
+Finished cell 3/4: n_schools = 15, n_per_site = 200 (961 successful fits)
+Finished cell 4/4: n_schools = 100, n_per_site = 200 (1000 successful fits)
+
+=== [ lmer ] Coverage of S_m (fixed-m target), nominal 0.95 ===
+, , interaction(n_schools, n_per_site) = 15.25
+
+                interaction(covariance, method)
+term             CR2-CR2.cf model.cf split-CR2.cf CR2-CR2.normal model.normal
+  (Intercept)         0.712    0.763        0.807          0.732        0.770
+  black1              0.936    0.930        0.949          0.937        0.936
+  cltypereg+A         0.946    0.945        0.945          0.955        0.944
+  cltypesmall         0.949    0.950        0.945          0.957        0.953
+  fl_10               0.944    0.960        0.940          0.944        0.953
+  schtype3rural       0.940    0.973        0.930          0.936        0.967
+  schtype3suburb      0.936    0.966        0.923          0.929        0.958
+  sesF                0.936    0.944        0.945          0.938        0.948
+  sxF                 0.951    0.952        0.951          0.960        0.949
+  yrs                 0.916    0.938        0.936          0.912        0.943
+                interaction(covariance, method)
+term             split-CR2.normal CR2-CR2.qf model.qf split-CR2.qf
+  (Intercept)               0.799      0.732    0.770        0.799
+  black1                    0.949      0.937    0.936        0.949
+  cltypereg+A               0.955      0.955    0.944        0.955
+  cltypesmall               0.960      0.957    0.953        0.960
+  fl_10                     0.945      0.944    0.953        0.945
+  schtype3rural             0.940      0.936    0.967        0.940
+  schtype3suburb            0.924      0.929    0.958        0.924
+  sesF                      0.946      0.938    0.948        0.946
+  sxF                       0.961      0.960    0.949        0.961
+  yrs                       0.943      0.912    0.943        0.943
+
+, , interaction(n_schools, n_per_site) = 100.25
+
+                interaction(covariance, method)
+term             CR2-CR2.cf model.cf split-CR2.cf CR2-CR2.normal model.normal
+  (Intercept)         0.898    0.926        0.927          0.902        0.933
+  black1              0.933    0.945        0.940          0.928        0.949
+  cltypereg+A         0.957    0.956        0.958          0.959        0.957
+  cltypesmall         0.940    0.946        0.944          0.939        0.946
+  fl_10               0.944    0.954        0.944          0.947        0.953
+  schtype3rural       0.945    0.959        0.946          0.946        0.954
+  schtype3suburb      0.955    0.967        0.953          0.958        0.962
+  sesF                0.943    0.945        0.942          0.943        0.945
+  sxF                 0.950    0.955        0.950          0.950        0.954
+  yrs                 0.937    0.945        0.942          0.940        0.945
+                interaction(covariance, method)
+term             split-CR2.normal CR2-CR2.qf model.qf split-CR2.qf
+  (Intercept)               0.931      0.902    0.933        0.931
+  black1                    0.940      0.928    0.949        0.940
+  cltypereg+A               0.959      0.959    0.957        0.959
+  cltypesmall               0.942      0.939    0.946        0.942
+  fl_10                     0.952      0.947    0.953        0.952
+  schtype3rural             0.948      0.946    0.954        0.948
+  schtype3suburb            0.958      0.958    0.962        0.958
+  sesF                      0.948      0.943    0.945        0.948
+  sxF                       0.950      0.950    0.954        0.950
+  yrs                       0.942      0.940    0.945        0.942
+
+, , interaction(n_schools, n_per_site) = 15.200
+
+                interaction(covariance, method)
+term             CR2-CR2.cf model.cf split-CR2.cf CR2-CR2.normal model.normal
+  (Intercept)         0.721    0.786        0.827          0.740        0.791
+  black1              0.894    0.897        0.916          0.894        0.915
+  cltypereg+A         0.941    0.939        0.942          0.950        0.943
+  cltypesmall         0.922    0.953        0.925          0.931        0.953
+  fl_10               0.950    0.968        0.945          0.951        0.964
+  schtype3rural       0.931    0.969        0.940          0.931        0.964
+  schtype3suburb      0.945    0.974        0.945          0.933        0.969
+  sesF                0.906    0.937        0.927          0.903        0.937
+  sxF                 0.954    0.954        0.951          0.964        0.957
+  yrs                 0.920    0.935        0.939          0.922        0.941
+                interaction(covariance, method)
+term             split-CR2.normal CR2-CR2.qf model.qf split-CR2.qf
+  (Intercept)               0.813      0.740    0.791        0.813
+  black1                    0.913      0.894    0.915        0.913
+  cltypereg+A               0.952      0.950    0.943        0.952
+  cltypesmall               0.937      0.931    0.953        0.937
+  fl_10                     0.950      0.951    0.964        0.950
+  schtype3rural             0.941      0.931    0.964        0.941
+  schtype3suburb            0.942      0.933    0.969        0.942
+  sesF                      0.931      0.903    0.937        0.931
+  sxF                       0.963      0.964    0.957        0.963
+  yrs                       0.945      0.922    0.941        0.945
+
+, , interaction(n_schools, n_per_site) = 100.200
+
+                interaction(covariance, method)
+term             CR2-CR2.cf model.cf split-CR2.cf CR2-CR2.normal model.normal
+  (Intercept)         0.903    0.945        0.935          0.910        0.951
+  black1              0.927    0.953        0.933          0.919        0.956
+  cltypereg+A         0.942    0.949        0.943          0.945        0.949
+  cltypesmall         0.920    0.946        0.919          0.921        0.946
+  fl_10               0.946    0.954        0.946          0.949        0.952
+  schtype3rural       0.951    0.955        0.952          0.954        0.951
+  schtype3suburb      0.945    0.954        0.945          0.947        0.951
+  sesF                0.943    0.949        0.946          0.940        0.951
+  sxF                 0.939    0.940        0.938          0.940        0.941
+  yrs                 0.942    0.962        0.946          0.942        0.964
+                interaction(covariance, method)
+term             split-CR2.normal CR2-CR2.qf model.qf split-CR2.qf
+  (Intercept)               0.928      0.910    0.951        0.928
+  black1                    0.930      0.919    0.956        0.930
+  cltypereg+A               0.945      0.945    0.949        0.945
+  cltypesmall               0.924      0.921    0.946        0.924
+  fl_10                     0.950      0.949    0.952        0.950
+  schtype3rural             0.955      0.954    0.951        0.955
+  schtype3suburb            0.947      0.947    0.951        0.947
+  sesF                      0.948      0.940    0.951        0.948
+  sxF                       0.943      0.940    0.941        0.943
+  yrs                       0.946      0.942    0.964        0.946
+
+
+=== [ lmer ] Mean estimated SE / MC SD of RESI ===
+                interaction(covariance, n_schools, n_per_site)
+term             CR2-CR2.15.25 model.15.25 split-CR2.15.25 CR2-CR2.100.25
+  (Intercept)            0.563       0.802           0.693          0.865
+  black1                 0.768       0.965           0.823          0.928
+  cltypereg+A            0.908       0.950           0.912          0.995
+  cltypesmall            0.948       0.999           0.959          0.956
+  fl_10                  0.843       0.937           0.873          0.974
+  schtype3rural          0.814       0.953           0.838          0.976
+  schtype3suburb         0.753       0.930           0.815          0.998
+  sesF                   0.853       0.965           0.875          0.963
+  sxF                    0.979       1.011           0.984          1.013
+  yrs                    0.779       1.014           0.849          0.964
+                interaction(covariance, n_schools, n_per_site)
+term             model.100.25 split-CR2.100.25 CR2-CR2.15.200 model.15.200
+  (Intercept)           1.022            0.897          0.558        0.813
+  black1                0.998            0.939          0.759        0.932
+  cltypereg+A           0.998            0.995          0.934        0.997
+  cltypesmall           0.980            0.957          0.845        0.988
+  fl_10                 0.981            0.975          0.851        0.972
+  schtype3rural         0.991            0.977          0.796        0.941
+  schtype3suburb        1.027            1.000          0.725        0.949
+  sesF                  0.997            0.968          0.781        0.989
+  sxF                   1.011            1.013          0.948        1.001
+  yrs                   0.998            0.977          0.833        0.996
+                interaction(covariance, n_schools, n_per_site)
+term             split-CR2.15.200 CR2-CR2.100.200 model.100.200
+  (Intercept)               0.685           0.894         1.035
+  black1                    0.819           0.918         1.019
+  cltypereg+A               0.940           0.995         1.002
+  cltypesmall               0.878           0.945         0.987
+  fl_10                     0.877           0.978         1.001
+  schtype3rural             0.856           0.982         0.998
+  schtype3suburb            0.931           0.965         0.987
+  sesF                      0.832           1.008         1.024
+  sxF                       0.959           0.961         0.970
+  yrs                       0.908           0.992         1.026
+                interaction(covariance, n_schools, n_per_site)
+term             split-CR2.100.200
+  (Intercept)                0.926
+  black1                     0.941
+  cltypereg+A                0.996
+  cltypesmall                0.951
+  fl_10                      0.979
+  schtype3rural              0.984
+  schtype3suburb             0.967
+  sesF                       1.019
+  sxF                        0.963
+  yrs                        1.005
